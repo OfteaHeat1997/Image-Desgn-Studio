@@ -1,5 +1,22 @@
 # UniStudio — Changelog
 
+## 2026-12-21 — Estáticos: buscar la foto oficial y dejar de redibujar la etiqueta
+
+**La etiqueta salía inventada ("ésika" → "6Biko").** La foto de la vendedora mide unos
+200 px y Clarity, un upscaler generativo, redibujaba el texto. Ahora el paso HD y "Alta
+resolución + QC" usan solo Real-ESRGAN; si falla, el paso se salta en vez de caer a
+Clarity. "Alta resolución" baja de $0.05 a $0.02. — `8e2d89b`
+
+**Nuevo: botón "Buscar" la foto oficial en cada producto.** Claude busca la ficha del
+producto en internet, extrae las fotos y verifica con Vision que sean la misma edición del
+envase; la usuaria elige cuál usar. Prueba real con Vibranza Addiction: 3 fotos de
+1000–1200 px en 50 s por $0.64.
+
+**Sigue abierto:** la cuenta de Anthropic se quedó sin crédito durante las pruebas (también
+afecta a Vision y a la verificación de identidad). Falta volver a probar el verificador
+endurecido, que debe rechazar la edición con el logo rediseñado
+([ADR-0013](docs/decisions/0013-foto-oficial-antes-que-upscale.md)).
+
 ## 2026-12-21 — Estáticos: los perfumes salen con la identidad de Unistyles
 
 **Los fondos de perfume eran genéricos y los 3 formatos eran el mismo fondo recortado.**
