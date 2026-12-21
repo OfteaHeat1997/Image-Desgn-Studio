@@ -231,6 +231,14 @@ export async function POST(request: NextRequest) {
        * set this so a GPU hiccup never kills the downstream steps.
        */
       softFail?: boolean;
+      /**
+       * When true, real-esrgan never falls back to Clarity. Clarity is
+       * generative (creativity 0.25) and REDRAWS small print: measured
+       * 2026-12-21 on Vibranza Addiction, "ésika" came out as "6Biko" with a
+       * patch behind the name. Pipelines that must keep the label (static
+       * product) set this; with softFail the step is skipped instead.
+       */
+      noGenerativeFallback?: boolean;
     };
 
     // Capture into the hoisted vars so the catch block can honour soft-fail.
@@ -267,7 +275,7 @@ export async function POST(request: NextRequest) {
         try {
           resultUrl = await runRealEsrgan(imageUrl, scale, faceEnhance);
         } catch (err) {
-          if (!isCapacityError(err)) throw err;
+          if (!isCapacityError(err) || body?.noGenerativeFallback === true) throw err;
           // Real-ESRGAN exhausted its retries. Clarity runs on a different
           // backend and handles bigger frames, so try it before giving up.
           console.warn('[API /upscale] real-esrgan exhausted, falling back to clarity');

@@ -3,7 +3,7 @@
 > **Tipo Diátaxis:** *Reference*. Describe **qué existe**, sin enseñar ni argumentar.
 > Para el porqué del diseño, ver [`../architecture.md`](../architecture.md). Para qué proveedor corre cada paso y cuánto cuesta, ver [`../providers.md`](../providers.md).
 >
-> **51 rutas** en `unistudio/src/app/api/`. Verificado contra el código y `vercel.json` el **2026-08-26**.
+> **52 rutas** en `unistudio/src/app/api/`. Verificado contra el código y `vercel.json` el **2026-08-26**.
 > `maxDuration` en segundos, tomado de `unistudio/vercel.json`. El glob `src/app/api/**/*.ts` fija **60 s a todas las rutas API**; las 18 que aparecen con 120 o 300 tienen override explícito.
 
 ---
@@ -71,6 +71,7 @@
 | `/api/analyze-product` | POST | 60 | Análisis de producto para los pipelines |
 | `/api/product-features` | POST | 60 | **Ficha de fidelidad.** Ver [ADR-0009](../decisions/0009-claude-vision-anclaje-fidelidad.md) |
 | `/api/identity-check` | POST | 60 | Compara entrada y salida: ¿sigue siendo el mismo producto? |
+| `/api/product-image-search` | POST | 300 | Busca en internet la foto oficial del mismo producto (Claude + web search) y devuelve candidatas verificadas, subidas a Blob. Ver [ADR-0013](../decisions/0013-foto-oficial-antes-que-upscale.md) |
 | `/api/ai-agent/plan` | POST | 60 | Planificación del pipeline con Claude Haiku |
 | `/api/prompt` | POST | 60 | Genera 4 conceptos fotográficos por producto |
 | `/api/prompt-templates` | GET, POST | 60 | Biblioteca de plantillas de prompt |

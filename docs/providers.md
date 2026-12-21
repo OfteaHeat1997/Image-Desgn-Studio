@@ -41,10 +41,13 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 
 | Paso | Proveedor | Costo |
 |---|---|---|
+| Foto oficial (opcional, botón "Buscar") | **Claude Opus 5.5** + `web_search`/`web_fetch` encuentra la ficha → código extrae `og:image`/JSON-LD → Claude Vision verifica que sea la misma edición del envase ([ADR-0013](decisions/0013-foto-oficial-antes-que-upscale.md), §3.8) | $0.20–0.65 por búsqueda |
+| 1. HD | **Real-ESRGAN** 4× — **sin caída a Clarity** (`noGenerativeFallback`) | $0.02 |
 | Aislar | `bg-remove` | $0.01 |
 | Fondo blanco | **Sharp** (no IA) | $0 |
 | Fondo catálogo + hero + vertical | Flux Schnell (modo fast) + composite Sharp. Perfumes: una escena Unistyles por formato + anclaje y sombra en Sharp ([ADR-0012](decisions/0012-fondos-perfume-identidad-unistyles.md), SIN VERIFICAR con fondos reales) | $0.003 c/u |
 | Alternativa todo-en-uno | **Photoroom Plus** (recorte + fondo + sombra en 1 llamada) | $0.10 |
+| Alta resolución + QC (opcional) | **Real-ESRGAN** 2× (antes Clarity — DESCARTADO, §3.8) | $0.02 |
 
 **Garantía del pipeline:** el producto **nunca** pasa por un modelo generativo. Se compositea el pixel original sobre el fondo generado. Etiqueta, vidrio y color quedan idénticos.
 
@@ -209,6 +212,19 @@ No es un parámetro mal puesto, es estructural:
 
 **DESCARTADO en la misma sesión:** volver al camino de junio (foto de espalda como prenda → Uwear). Con el avatar fijo 21663 Uwear devuelve a la modelo **de frente** (1/1). El buen resultado de junio dependía de `avatar_id: null`.
 
+### 3.8 Etiqueta redibujada y foto oficial (Estáticos, 2026-12-21)
+
+**PROBADO (síntoma).** Perfume ésika Vibranza Addiction, foto de la vendedora de unos 200 px de ancho. En el resultado, "ésika" salió como "6Biko" y apareció un parche oscuro detrás de "VIBRANZA addiction". El compositor solo mueve píxeles, así que el texto lo redibujó un modelo generativo. En el camino del producto, el único generativo era **Clarity** (`creativity 0.25`), que entra de dos formas: el paso opcional "Alta resolución + QC" y la caída automática de Real-ESRGAN cuando se queda sin capacidad. **DESCARTADO Clarity en Estáticos:** los dos caminos pasan a Real-ESRGAN sin caída (`noGenerativeFallback`); si falla, el paso se salta. *No se reprodujo cuál de los dos caminos produjo esa imagen concreta.*
+
+**PROBADO (foto oficial), mismo producto, Claude Opus 5.5 + `web_search_20260318`/`web_fetch_20260318`:**
+
+| Configuración de la búsqueda | Tiempo | Costo | Candidatas verificadas |
+|---|---:|---:|---|
+| `effort: medium`, páginas completas | 50 s | $0.64 | 3 (1200×1200 belcorp CO/MX, 1000×1000 plazavea) |
+| `effort: low`, `max_content_tokens: 6000` | 19 s | $0.20 | **0**: abandona antes de dar con la ficha. DESCARTADO |
+
+**Hallazgo:** con el primer prompt de verificación, la candidata de Belcorp (logo **rediseñado** "ÉSIKA" en mayúsculas y frasco inclinado) salió como "high", aunque la propia nota decía que el logo cambiaba. Se endureció el prompt: un logo distinto es otra edición del envase, y una foto inclinada no sirve como packshot; en los dos casos `same_product=false`. **SIN VERIFICAR:** el prompt endurecido no se pudo volver a correr; la cuenta de Anthropic se quedó sin crédito en la tercera prueba (`credit balance is too low`). Configuración actual: `effort: medium` + `max_content_tokens: 6000` en web fetch, también SIN VERIFICAR.
+
 ---
 
 ## 4. Precios verificados (2026-08-14)
@@ -242,6 +258,7 @@ No es un parámetro mal puesto, es estructural:
 | Fondo (estáticos, fast) | Flux | $0.003 |
 | Fondo (joyería) | Flux | $0.05 |
 | Upscale | Real-ESRGAN / Clarity | $0.02 |
+| Foto oficial (búsqueda + verificación) | Claude Opus 5.5 ($4/$20 por M tokens) + web search ($10 / 1000) | $0.20–0.65 medido (§3.8) |
 | Video 360° | wan-2.2-fast | $0.05 |
 | Video modelo | Kling 2.6 | $0.35 |
 | Macro crop, kit social, fondo blanco | Sharp / ffmpeg | **$0** |
@@ -299,6 +316,8 @@ Cuando Uwear falla, el `catch` solo hace `console.warn` → cae a SeedDream y **
 | Photoroom **Basic** para habilitar el Paso 1 | ❌ Ghost mannequin está en Plus. Basic no lo habilita |
 | Photoroom para **video** | ❌ No lo ofrece |
 | remove.bg / WithoutBG / Bria para joyería | ❌ Medidos y perdieron contra BiRefNet |
+| Clarity (o cualquier upscaler generativo) sobre un producto con etiqueta | ❌ Redibuja el texto ("ésika" → "6Biko", 2026-12-21). Para ganar detalle: foto oficial (§3.8) |
+| Búsqueda de foto oficial con `effort: low` | ❌ 0 candidatas, frente a 3 con `medium` (2026-12-21) |
 
 ---
 

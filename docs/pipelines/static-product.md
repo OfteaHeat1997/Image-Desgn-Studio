@@ -24,6 +24,22 @@ Cada job genera 3 imágenes en paralelo desde el mismo input normalizado:
 
 Los formatos de color comparten el SKU/seed. **Excepción, perfumes (2026-12-21):** cada formato tiene su propia escena y su layout (ver abajo).
 
+## Foto oficial en alta resolución (opcional, antes de procesar)
+
+> Decisión: [ADR-0013](../decisions/0013-foto-oficial-antes-que-upscale.md) (Propuesto). Medición: `docs/providers.md` §3.8.
+
+**Cuándo usarla:** cuando la foto de la vendedora es chica o la etiqueta no se lee. Ningún upscaler recupera letras que no están en los píxeles; los generativos (Clarity, SUPIR) las inventan.
+
+**Cómo:** en la tarjeta del producto, botón **Buscar** (sección 🔎 Foto oficial).
+1. `/api/product-image-search` sube la foto y busca la ficha con Claude Opus 5.5 + búsqueda web, usando como pistas lo que Vision leyó en la etiqueta (`marca_legible`, `nombre_producto`, `texto_etiqueta`).
+2. El código extrae las imágenes de cada ficha (`og:image`, JSON-LD) y descarta las de menos de 500 px.
+3. Claude Vision compara cada candidata con la original. Solo pasan las de **la misma edición del envase**: mismo logo, frasco y tapa, foto derecha y sin textos encima.
+4. Se muestran las candidatas con dominio, tamaño y una nota. **"Usar esta foto"** reemplaza la foto fuente y deja el producto listo para **Procesar** de nuevo.
+
+**Costo:** $0.20–0.65 por búsqueda, unos 50 s. Las fotos oficiales son del fabricante: confirmar que la tienda puede usarlas.
+
+**HD sin inventar:** el paso 1 (Real-ESRGAN 4×) y "Alta resolución + QC" (Real-ESRGAN 2×, antes Clarity) van con `noGenerativeFallback: true`: si Real-ESRGAN se queda sin capacidad, el paso se salta en vez de caer a Clarity.
+
 ## Identidad Unistyles (perfumes)
 
 > Decisión: [ADR-0012](../decisions/0012-fondos-perfume-identidad-unistyles.md) (Propuesto). Fuente: dossier *"Dossier del pipeline estático de producto"*, 2026-12-21.

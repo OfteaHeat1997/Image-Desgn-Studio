@@ -42,7 +42,7 @@ La pregunta que resuelve cada cuadrante:
 | Documento | Qué contiene |
 |---|---|
 | [`providers.md`](providers.md) | **Qué proveedor corre cada paso, cuánto cuesta, qué se probó y qué se descartó.** El más consultado |
-| [`reference/api-routes.md`](reference/api-routes.md) | Las 51 rutas API: método, timeout y función |
+| [`reference/api-routes.md`](reference/api-routes.md) | Las 52 rutas API: método, timeout y función |
 | [`reference/data-model.md`](reference/data-model.md) | 7 modelos de Prisma, 7 stores de Zustand, capas de almacenamiento |
 | [`reference/video-audio.md`](reference/video-audio.md) | 7 proveedores de video, 5 de avatar, 2 de voz |
 | [`modules/README.md`](modules/README.md) | Índice de los 18 módulos ⚠️ |

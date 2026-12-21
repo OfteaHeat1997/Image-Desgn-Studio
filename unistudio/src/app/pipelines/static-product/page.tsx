@@ -19,6 +19,7 @@ import {
   RotateCw,
   Palette,
   Maximize2,
+  Search,
 } from "lucide-react";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
@@ -39,6 +40,7 @@ import {
   staticProductDescriptor,
   type StaticProductFeatures,
 } from "@/lib/processing/product-features";
+import type { VerifiedProductImage } from "@/lib/processing/product-image-search";
 import {
   SCENE_PRESETS,
   SCENE_CATEGORY_LABELS,
@@ -124,7 +126,7 @@ interface Job {
   generateVideo?: boolean;
   /**
    * Toggle: ¿escalar el adaptativo a alta resolución + QC de color? Opt-in
-   * porque cuesta $0.05 y suma 15-40s. Usa Clarity Upscaler (resemblance 0.85).
+   * porque cuesta $0.02 y suma 15-40s. Usa Real-ESRGAN (fiel), nunca Clarity.
    */
   upscaleOutput?: boolean;
   /**
@@ -139,6 +141,20 @@ interface Job {
    * (gratis, con marca de agua) para no quemar la cuota del plan de prueba.
    */
   usePhotoroom?: boolean;
+  /**
+   * Búsqueda de la foto OFICIAL del producto en internet (Claude + web search
+   * + verificación Vision). Las fotos de la vendedora son diminutas y ningún
+   * upscaler recupera letras que no están en los píxeles; la foto oficial sí
+   * las tiene. La usuaria elige la candidata: nunca se reemplaza sola.
+   */
+  officialSearch?: {
+    status: "running" | "done" | "error";
+    candidates?: VerifiedProductImage[];
+    error?: string;
+    cost?: number;
+  };
+  /** Si la foto fuente se reemplazó por una oficial: de dónde salió. */
+  sourceOrigin?: { domain: string; pageUrl: string | null; sourceUrl: string };
 }
 
 const INITIAL_STEPS: Record<StepKey, StepSnapshot> = {
@@ -290,15 +306,16 @@ const STEP_META: Record<StepKey, StepMeta> = {
   upscale: {
     label: "Alta resolución + QC",
     icon: "🔍",
-    costHint: "$0.05",
+    costHint: "$0.02",
     description: "Escala el adaptativo a mayor resolución y nitidez — listo para zoom en la ficha del producto.",
     what: "Escala el fondo adaptativo a una versión de mayor resolución y más nítida, ideal para el zoom de la ficha del producto y para impresión. Fiel al original — no reinventa el frasco.",
-    provider: "Clarity Upscaler (Replicate). resemblance 0.85, creativity 0.25.",
+    provider: "Real-ESRGAN (Replicate) — fiel, no redibuja la etiqueta. Sin caída a Clarity.",
     duration: "15–40 s",
-    canFail: ["Si la GPU se queda sin memoria, se degrada suave y devuelve la imagen original."],
+    canFail: ["Si la GPU se queda sin memoria, el paso se salta y queda la imagen original (nunca cae a un modelo que redibuje la etiqueta)."],
     tips: [
       "Actívalo cuando necesites zoom en la ficha o material impreso.",
       "Toma el adaptativo como base (o el blanco si el adaptativo falló).",
+      "Si la foto de origen es diminuta, mejor usa \"Buscar foto oficial\": escalar no recupera letras que no están en los píxeles.",
     ],
   },
   shadow: {
@@ -862,6 +879,77 @@ export default function StaticProductPipelinePage() {
     );
   };
 
+  /**
+   * Busca en internet la foto oficial del MISMO producto. Sube la foto actual,
+   * manda como pistas lo que Vision ya leyó en la etiqueta y muestra las
+   * candidatas verificadas. Cuesta ~$0.20–0.65 (Claude Opus + búsquedas web).
+   */
+  const searchOfficialPhoto = async (job: Job) => {
+    updateJob(job.id, { officialSearch: { status: "running" } });
+    try {
+      const form = new FormData();
+      form.append("file", job.file);
+      const upRes = await fetch("/api/upload", { method: "POST", body: form });
+      const upData = await safeJson(upRes);
+      if (!upData.success) throw new Error(upData.error || "Upload failed");
+      const f = job.productFeatures;
+      const res = await fetch("/api/product-image-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(310_000),
+        body: JSON.stringify({
+          imageUrl: upData.data.url,
+          hints: {
+            brand: f?.marca_legible || (job.brand !== "other" ? BRAND_LABELS[job.brand] : null),
+            productName: f?.nombre_producto ?? null,
+            labelText: f?.texto_etiqueta ?? null,
+            productType: PRODUCT_TYPE_LABELS[job.productType],
+          },
+        }),
+      });
+      const d = await safeJson(res);
+      if (!d.success) throw new Error(d.error || sp.official.failed);
+      const candidates = (d.data?.candidates ?? []) as VerifiedProductImage[];
+      updateJob(job.id, { officialSearch: { status: "done", candidates, cost: d.cost ?? 0 } });
+      if (candidates.length === 0) toast.info(sp.official.noneFound);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      updateJob(job.id, { officialSearch: { status: "error", error: message } });
+      toast.error(message);
+    }
+  };
+
+  /**
+   * Reemplaza la foto fuente del trabajo por la candidata oficial elegida y
+   * deja el trabajo listo para procesar de nuevo (pasos en cero).
+   */
+  const applyOfficialPhoto = async (job: Job, candidate: VerifiedProductImage) => {
+    try {
+      const res = await fetch(candidate.url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const base = job.file.name.replace(/\.[^.]+$/, "");
+      const file = new File([blob], `${base}-oficial.png`, { type: blob.type || "image/png" });
+      const preview = URL.createObjectURL(file);
+      previewUrlsRef.current.push(preview);
+      updateJob(job.id, {
+        file,
+        previewUrl: preview,
+        sourceWidth: candidate.width,
+        sourceHeight: candidate.height,
+        status: "idle",
+        resultUrl: undefined,
+        error: undefined,
+        steps: { ...INITIAL_STEPS },
+        sourceOrigin: { domain: candidate.domain, pageUrl: candidate.pageUrl, sourceUrl: candidate.sourceUrl },
+        officialSearch: { ...job.officialSearch, status: "done", candidates: [] },
+      });
+      toast.success(sp.official.replaced(candidate.domain));
+    } catch (err) {
+      toast.error(sp.official.loadFailed(err instanceof Error ? err.message : String(err)));
+    }
+  };
+
   const removeJob = (id: string) => {
     setJobs((prev) => prev.filter((j) => j.id !== id));
   };
@@ -1061,7 +1149,9 @@ export default function StaticProductPipelinePage() {
         const hdRes = await fetch("/api/upscale", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ imageUrl: currentUrl, provider: "real-esrgan", scale: 4, softFail: true }),
+          // noGenerativeFallback: si Real-ESRGAN se queda sin capacidad, el paso se
+          // SALTA en vez de caer a Clarity, que redibuja la etiqueta.
+          body: JSON.stringify({ imageUrl: currentUrl, provider: "real-esrgan", scale: 4, softFail: true, noGenerativeFallback: true }),
         });
         const hdData = await safeJson(hdRes);
         if (hdData.success && hdData.data?.url) {
@@ -1192,10 +1282,10 @@ export default function StaticProductPipelinePage() {
       // terminara. Ahora se lanzan EN PARALELO — ninguno bloquea a los otros.
       const optionalTasks: Array<Promise<void>> = [];
 
-      // Optional: upscale the adaptive output (or white if adaptive failed) to a
-      // higher-res, sharper version — opt-in ($0.05, ~15-40s). Clarity Upscaler
-      // (resemblance 0.85, creativity 0.25) keeps the bottle faithful. softFail
-      // so a GPU hiccup degrades sharpness of ONE output instead of erroring.
+      // Optional: upscale the adaptive output (or white if adaptive failed) —
+      // opt-in. Real-ESRGAN (fiel), NO Clarity: Clarity es generativo y
+      // redibujaba la etiqueta ("ésika" → "6Biko", 2026-12-21). Sin caída a
+      // Clarity; softFail para que un fallo de GPU no rompa el output.
       if (job.upscaleOutput) optionalTasks.push((async () => {
         const upscaleSrc = adaptiveRes.url || whiteRes.url;
         if (upscaleSrc) {
@@ -1206,14 +1296,15 @@ export default function StaticProductPipelinePage() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 imageUrl: upscaleSrc,
-                provider: "clarity",
+                provider: "real-esrgan",
                 scale: 2,
                 softFail: true,
+                noGenerativeFallback: true,
               }),
             });
             const uData = await safeJson(uRes);
             if (uData.success && uData.data?.url) {
-              const upscaleCost = uData.cost ?? 0.05;
+              const upscaleCost = uData.cost ?? 0.02;
               totalCost += upscaleCost;
               updateStep(job.id, "upscale", { status: "done", resultUrl: uData.data.url, cost: upscaleCost });
             } else {
@@ -1835,6 +1926,66 @@ export default function StaticProductPipelinePage() {
                             <option key={k} value={k}>{v}</option>
                           ))}
                         </select>
+                      </div>
+
+                      {/* Foto oficial: busca en internet la misma foto en alta
+                          resolución (la de la vendedora suele ser diminuta y
+                          ningún upscaler recupera letras que no existen). */}
+                      <div className="rounded border border-white/10 bg-white/[0.02] p-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                              {sp.official.title}
+                            </p>
+                            <p className="text-[10px] text-gray-500">
+                              {job.sourceOrigin
+                                ? sp.official.usingFrom(job.sourceOrigin.domain)
+                                : sp.official.hint}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => searchOfficialPhoto(job)}
+                            disabled={isRunning || job.officialSearch?.status === "running" || (job.status !== "idle" && job.status !== "done" && job.status !== "error")}
+                            className="inline-flex flex-shrink-0 items-center gap-1.5 rounded border border-[var(--border-default)] px-2 py-1 text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent-light)] disabled:opacity-40"
+                            title={sp.official.buttonTitle}
+                          >
+                            {job.officialSearch?.status === "running" ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Search className="h-3 w-3" />
+                            )}
+                            {job.officialSearch?.status === "running" ? sp.official.searching : sp.official.button}
+                          </button>
+                        </div>
+                        {job.officialSearch?.status === "error" && (
+                          <p className="mt-1 text-[10px] text-red-400">{job.officialSearch.error}</p>
+                        )}
+                        {job.officialSearch?.candidates && job.officialSearch.candidates.length > 0 && (
+                          <div className="mt-2 grid grid-cols-3 gap-2">
+                            {job.officialSearch.candidates.map((c) => (
+                              <div key={c.url} className="rounded border border-white/10 bg-black/30 p-1">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={c.url} alt={c.domain} className="aspect-square w-full rounded bg-white object-contain" />
+                                <p className="mt-1 truncate text-[10px] text-gray-300" title={c.pageUrl ?? c.sourceUrl}>
+                                  {c.domain}
+                                </p>
+                                <p className="text-[10px] text-gray-500">
+                                  {c.width}×{c.height} · {c.confidence === "high" ? sp.official.confHigh : sp.official.confMedium}
+                                </p>
+                                <p className="line-clamp-2 text-[10px] text-gray-500" title={c.note}>{c.note}</p>
+                                <button
+                                  type="button"
+                                  onClick={() => applyOfficialPhoto(job, c)}
+                                  disabled={isRunning}
+                                  className="mt-1 w-full rounded bg-[var(--accent)]/80 px-1 py-0.5 text-[10px] font-medium text-white hover:bg-[var(--accent)] disabled:opacity-40"
+                                >
+                                  {sp.official.use}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       {/* Selector de escena manual — pedido directo:

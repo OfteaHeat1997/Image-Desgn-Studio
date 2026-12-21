@@ -41,6 +41,15 @@ export const CLAUDE_HAIKU = 'claude-haiku-4-5-20251001';
  */
 export const CLAUDE_SONNET = 'claude-sonnet-4-6';
 
+/**
+ * Claude Opus 5.5 — búsqueda web de la foto oficial del producto
+ * (`/api/product-image-search`) y verificación de identidad entre la foto de
+ * la vendedora y las candidatas. Necesita web_search/web_fetch `_20260318`
+ * (Claude 4.6+) y buena visión para comparar etiquetas pequeñas.
+ * Thinking siempre activo en este modelo: se controla con `effort`.
+ */
+export const CLAUDE_OPUS = 'claude-opus-5-5';
+
 // -----------------------------------------------------------------------------
 // API Cost Map (USD per operation)
 // Keys are formatted as "{operation}:{provider}" or "{operation}:{model}"

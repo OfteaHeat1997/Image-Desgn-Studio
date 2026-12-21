@@ -71,7 +71,7 @@ Qué hay dentro del sistema y qué queda fuera.
     │                          UniStudio                                │
     │        Next.js 16 · App Router · desplegado en Vercel              │
     │                                                                   │
-    │   3 pipelines · 18 módulos · 51 rutas API · 12 páginas            │
+    │   3 pipelines · 18 módulos · 52 rutas API · 12 páginas            │
     └───┬──────────┬──────────┬──────────┬──────────┬──────────┬────────┘
         │          │          │          │          │          │
         v          v          v          v          v          v

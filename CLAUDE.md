@@ -175,13 +175,13 @@ These are non-obvious and have bitten us before — preserve them exactly:
 **Start at `docs/README.md`** — it is the Diátaxis index and routes you to the right doc.
 
 **Explanation (why it is built this way)**
-- `docs/decisions/` — **12 ADRs.** Read the relevant one BEFORE changing a provider or an architectural boundary. ADR-0004 (segmentation over generation) is the structural decision of the project
+- `docs/decisions/` — **13 ADRs.** Read the relevant one BEFORE changing a provider or an architectural boundary. ADR-0004 (segmentation over generation) is the structural decision of the project
 - `docs/architecture.md` — arc42 + C4: quality goals, constraints, container/component views, quality scenarios, and §11 risks & tech debt
 - `docs/process/README.md` — Double Diamond + DOT Framework: how decisions were researched, and which methods were deliberately rejected
 
 **Reference (look something up)**
 - `docs/providers.md` — provider per step, verified costs, and the tested/discarded log (**read before switching providers**)
-- `docs/reference/api-routes.md` — all 51 API routes with method and maxDuration
+- `docs/reference/api-routes.md` — all 52 API routes with method and maxDuration
 - `docs/reference/data-model.md` — 7 Prisma models, 7 Zustand stores, storage layers and their invariants
 - `docs/reference/video-audio.md` — 7 video + 5 avatar + 2 TTS providers
 - `docs/modules/README.md` — index of the 18 modules ⚠️ stale since 2026-04-20; contradicts providers.md on the try-on default. `providers.md` wins

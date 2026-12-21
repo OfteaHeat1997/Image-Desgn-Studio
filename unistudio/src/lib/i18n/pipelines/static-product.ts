@@ -140,6 +140,22 @@ export interface StaticProductPipelineCopy {
     downloadNOfN: (count: number, total: number) => string;
     downloadNOfNTitle: (count: number, total: number) => string;
   };
+  /** Búsqueda de la foto oficial del producto en internet. */
+  official: {
+    title: string;
+    hint: string;
+    usingFrom: (domain: string) => string;
+    button: string;
+    buttonTitle: string;
+    searching: string;
+    confHigh: string;
+    confMedium: string;
+    use: string;
+    failed: string;
+    noneFound: string;
+    replaced: (domain: string) => string;
+    loadFailed: (msg: string) => string;
+  };
   statusLabels: Record<JobStatusKey, string>;
   steps: {
     infoTitle: string;
@@ -293,7 +309,7 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
       luz: 'Luz cinemática pulsante',
       'dolly-in': 'Acercamiento dolly-in',
     },
-    upscaleToggle: '🔍 Alta resolución + QC (+$0.05)',
+    upscaleToggle: '🔍 Alta resolución + QC (+$0.02)',
     upscaleDesc:
       'Escala el adaptativo a mayor resolución y nitidez. Listo para el zoom de la ficha del producto.',
     shadowToggle: '🌑 Sombra de contacto en el blanco',
@@ -308,6 +324,21 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
     downloadAllN: (total) => `Descargar las ${total}`,
     downloadNOfN: (count, total) => `Descargar ${count}/${total}`,
     downloadNOfNTitle: (count, total) => `Descargar ${count} de ${total} versiones como ZIP`,
+  },
+  official: {
+    title: '🔎 Foto oficial en alta resolución',
+    hint: 'Busca en internet la misma foto del producto, más grande y nítida.',
+    usingFrom: (domain) => `Usando la foto oficial de ${domain}. Procesa de nuevo.`,
+    button: 'Buscar',
+    buttonTitle: 'Busca la foto oficial con Claude y verifica que sea el mismo producto (~$0.20–0.65)',
+    searching: 'Buscando…',
+    confHigh: 'coincide',
+    confMedium: 'probable',
+    use: 'Usar esta foto',
+    failed: 'No se pudo buscar la foto oficial',
+    noneFound: 'No se encontró una foto oficial verificada de este producto.',
+    replaced: (domain) => `Foto reemplazada por la oficial de ${domain}. Pulsa Procesar.`,
+    loadFailed: (msg) => `No se pudo cargar la foto: ${msg}`,
   },
   statusLabels: {
     idle: 'Listo',
@@ -593,7 +624,7 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
       luz: 'Pulsing cinematic light',
       'dolly-in': 'Dolly-in push',
     },
-    upscaleToggle: '🔍 High-res + QC (+$0.05)',
+    upscaleToggle: '🔍 High-res + QC (+$0.02)',
     upscaleDesc:
       'Upscales the adaptive output to higher resolution and sharpness. Ready for product-page zoom.',
     shadowToggle: '🌑 Contact shadow on the white',
@@ -608,6 +639,21 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
     downloadAllN: (total) => `Download all ${total}`,
     downloadNOfN: (count, total) => `Download ${count}/${total}`,
     downloadNOfNTitle: (count, total) => `Download ${count} of ${total} versions as ZIP`,
+  },
+  official: {
+    title: '🔎 Official high-resolution photo',
+    hint: 'Searches the web for the same product photo, larger and sharper.',
+    usingFrom: (domain) => `Using the official photo from ${domain}. Process again.`,
+    button: 'Search',
+    buttonTitle: 'Finds the official photo with Claude and verifies it is the same product (~$0.20–0.65)',
+    searching: 'Searching…',
+    confHigh: 'match',
+    confMedium: 'likely',
+    use: 'Use this photo',
+    failed: 'Could not search for the official photo',
+    noneFound: 'No verified official photo was found for this product.',
+    replaced: (domain) => `Photo replaced with the official one from ${domain}. Press Process.`,
+    loadFailed: (msg) => `Could not load the photo: ${msg}`,
   },
   statusLabels: {
     idle: 'Ready',

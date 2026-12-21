@@ -16,7 +16,7 @@
 | 4 | Shadows | `/api/shadows` | Sharp (contact/drop/reflection), Replicate Flux (AI relight) | Estáticos, Joyería |
 | 5 | Inpaint | `/api/inpaint` | Flux Fill Dev, Flux Fill Pro, Kontext Pro | **Lencería** (step `texturePreserve` — flux-fill-pro restaura tela del bra post-tryon), uso manual vía editor |
 | 6 | Outpaint | `/api/outpaint` | Flux Kontext Pro, **Flux Fill Pro** (direction mode con canvas+mask server-side) | **Lencería** (step `photoFullBody` extiende tryon hacia abajo, sin regenerar modelo), uso manual vía editor |
-| 7 | Upscale | `/api/upscale` | Real-ESRGAN (con reintento y caída automática a Clarity), Aura SR, Clarity | Lencería (opcional), Joyería (con `softFail`: nunca frena el pipeline) |
+| 7 | Upscale | `/api/upscale` | Real-ESRGAN (con reintento y caída automática a Clarity, salvo con `noGenerativeFallback: true`, que Estáticos usa siempre), Aura SR, Clarity | Lencería (opcional), Joyería (con `softFail`: nunca frena el pipeline) |
 | 8 | Try-On | `/api/tryon` | **SeedDream v4 edit (fal, primario lencería)**, Kolors v1.5 (fal, backup), FASHN v1.6 (solo no-íntimos), IDM-VTON | Lencería (`auto` → SeedDream, cae a Kolors) |
 | 9 | Model Create | `/api/model-create` | SeedDream 4.5 (fal), Flux Kontext Pro | Lencería, Joyería |
 | 10 | Ghost Mannequin | `/api/ghost-mannequin` | SeedDream edit, Flux Kontext Pro | Ninguno (reemplazado por Lencería para lencería real) |
