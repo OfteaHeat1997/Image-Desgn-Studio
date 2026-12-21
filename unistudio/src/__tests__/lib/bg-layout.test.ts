@@ -120,3 +120,36 @@ describe('compositeOnSolidColor con layout', () => {
     expect(px(500, 600)).toEqual([200, 20, 40]);
   });
 });
+
+import { classifyProductTone, getAdaptiveBgConfig } from '@/lib/pipelines/static-product';
+
+describe('classifyProductTone + recetas de contraste', () => {
+  /** n píxeles RGBA opacos de un color + m transparentes. */
+  const px = (rgb: [number, number, number], n: number, transparent = 0) => {
+    const out: number[] = [];
+    for (let i = 0; i < n; i++) out.push(...rgb, 255);
+    for (let i = 0; i < transparent; i++) out.push(255, 255, 255, 0);
+    return out;
+  };
+
+  it('frasco negro con collar dorado y tapa clara sigue siendo dark', () => {
+    const data = [...px([30, 30, 32], 700), ...px([190, 150, 130], 150), ...px([235, 235, 235], 150), ...px([0, 0, 0], 0, 5000)];
+    expect(classifyProductTone(data)).toBe('dark');
+  });
+
+  it('envase claro/transparente es light; medio es mid; ignora lo transparente', () => {
+    expect(classifyProductTone([...px([240, 238, 230], 800), ...px([20, 20, 20], 0, 9000)])).toBe('light');
+    expect(classifyProductTone(px([120, 110, 100], 800))).toBe('mid');
+    expect(classifyProductTone(px([10, 10, 10], 10))).toBe('mid'); // casi sin píxeles
+  });
+
+  it('perfume oscuro → hero marfil; claro → catálogo pizarra; sin tono → Nocturne', () => {
+    expect(getAdaptiveBgConfig('perfume', 'esika').formats?.hero?.recipeId).toBe('nocturne.hero.v1');
+    expect(getAdaptiveBgConfig('perfume', 'esika', 'dark').formats?.hero?.recipeId).toBe('ivory-stone.hero.v1');
+    const light = getAdaptiveBgConfig('perfume', 'esika', 'light');
+    expect(light.formats?.adaptive?.recipeId).toBe('slate-sweep.catalog.v1');
+    expect(light.prompt).toBe(light.formats?.adaptive?.prompt);
+    // otras categorías no cambian con el tono
+    expect(getAdaptiveBgConfig('cream', 'yanbal', 'dark').prompt).toBe(getAdaptiveBgConfig('cream', 'yanbal').prompt);
+  });
+});

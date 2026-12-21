@@ -29,6 +29,8 @@ import { toast } from "@/hooks/use-toast";
 import { useGalleryStore } from "@/stores/gallery-store";
 import {
   getAdaptiveBgConfig,
+  classifyProductTone,
+  type ProductTone,
   PRODUCT_TYPE_LABELS,
   BRAND_LABELS,
   STATIC_PRODUCT_ENHANCE_NORMALIZE,
@@ -155,6 +157,8 @@ interface Job {
   };
   /** Si la foto fuente se reemplazó por una oficial: de dónde salió. */
   sourceOrigin?: { domain: string; pageUrl: string | null; sourceUrl: string };
+  /** Tono medido del envase recortado → escena de contraste (frasco negro ≠ fondo negro). */
+  productTone?: ProductTone;
 }
 
 const INITIAL_STEPS: Record<StepKey, StepSnapshot> = {
@@ -423,6 +427,32 @@ function matchBrandFromText(brandText: string | null | undefined): StaticBrand |
     }
   }
   return null;
+}
+
+/**
+ * Mide el tono del producto recortado (PNG transparente) en el navegador.
+ * Baja a 256 px: suficiente para la proporción de píxeles claros/oscuros.
+ * Devuelve null si no se puede leer (CORS, formato): se usan las recetas por defecto.
+ */
+async function measureProductTone(url: string): Promise<ProductTone | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const bitmap = await createImageBitmap(await res.blob());
+    const scale = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    bitmap.close();
+    return classifyProductTone(ctx.getImageData(0, 0, w, h).data);
+  } catch {
+    return null;
+  }
 }
 
 async function safeJson(res: Response): Promise<{ success: boolean; data?: any; error?: string; cost?: number }> {
@@ -1206,6 +1236,14 @@ export default function StaticProductPipelinePage() {
         updateStep(job.id, "normalize", { status: "done", resultUrl: currentUrl, cost: 0 });
       }
 
+      // 3b. Tono del envase (sin IA, en el navegador): un frasco NEGRO sobre la
+      // escena negra Nocturne pierde el borde → se elige la receta de contraste.
+      const tone = await measureProductTone(currentUrl);
+      if (tone) {
+        Object.assign(config, getAdaptiveBgConfig(job.productType, job.brand, tone));
+        updateJob(job.id, { productTone: tone });
+      }
+
       // 4. Generate the 3 outputs in parallel from the same normalized input.
       //    All 3 share the EXACT same product pixels (composite-first).
       // Wait for productFeatures (started in step 1b) so we can inject the
@@ -1226,7 +1264,7 @@ export default function StaticProductPipelinePage() {
         if (detectedBrand && detectedBrand !== job.brand) {
           brandUpdate.brand = detectedBrand;
           // Re-derivar config porque cambió la marca
-          const newConfig = getAdaptiveBgConfig(job.productType, detectedBrand);
+          const newConfig = getAdaptiveBgConfig(job.productType, detectedBrand, tone ?? undefined);
           // Actualizar el config local también para que el resto del flow lo vea
           Object.assign(config, newConfig);
         }
@@ -1516,7 +1554,7 @@ export default function StaticProductPipelinePage() {
       toast.error(sp.messages.noImageAvailable);
       return;
     }
-    const config = getAdaptiveBgConfig(job.productType, job.brand);
+    const config = getAdaptiveBgConfig(job.productType, job.brand, job.productTone);
     // Igual que en processJob: si hay escena manual, esa escena manda.
     const manualScene = findScenePreset(job.sceneOverride);
     if (manualScene) {
@@ -1811,7 +1849,7 @@ export default function StaticProductPipelinePage() {
 
             <div className="grid grid-cols-1 gap-3">
               {jobs.map((job) => {
-                const cfg = getAdaptiveBgConfig(job.productType, job.brand);
+                const cfg = getAdaptiveBgConfig(job.productType, job.brand, job.productTone);
                 return (
                   <div
                     key={job.id}
@@ -2390,7 +2428,7 @@ export default function StaticProductPipelinePage() {
                                       onClick={() =>
                                         setBgPromptModal({
                                           job,
-                                          customPrompt: getAdaptiveBgConfig(job.productType, job.brand).prompt,
+                                          customPrompt: getAdaptiveBgConfig(job.productType, job.brand, job.productTone).prompt,
                                         })
                                       }
                                       className="lz-lift inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)]/40 hover:bg-[var(--accent)]/10 hover:text-[var(--accent-light)]"

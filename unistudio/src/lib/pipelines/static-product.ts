@@ -130,9 +130,51 @@ export const BRAND_LABELS: Record<StaticBrand, string> = {
   other: 'Otra marca',
 };
 
+// ---------------------------------------------------------------------------
+// Tono del envase → escena de contraste (dossier: "use a dark counterpart when
+// pale packaging loses edge definition"). Determinista, sin IA (ADR-0011).
+// ---------------------------------------------------------------------------
+
+/** 'dark' = envase mayormente oscuro (frasco negro), 'light' = claro/transparente. */
+export type ProductTone = 'dark' | 'light' | 'mid';
+
+/** Umbrales medidos sobre luminancia relativa 0..1 de los píxeles opacos. */
+const TONE_DARK_L = 0.25;
+const TONE_LIGHT_L = 0.75;
+/** Proporción mínima de píxeles opacos en un extremo para declararlo. */
+const TONE_MAJORITY = 0.55;
+
+/**
+ * Clasifica el tono de un producto recortado a partir de sus píxeles RGBA.
+ * Cuenta sólo píxeles opacos (alfa > 128) y mira qué proporción cae en cada
+ * extremo de luminancia — más robusto que el promedio: un frasco negro con
+ * collar dorado y tapa transparente sigue siendo "dark" porque el cuerpo
+ * domina. Devuelve 'mid' si ningún extremo alcanza la mayoría o si casi no
+ * hay píxeles opacos.
+ */
+export function classifyProductTone(rgba: ArrayLike<number>, channels = 4): ProductTone {
+  let opaque = 0;
+  let dark = 0;
+  let light = 0;
+  for (let i = 0; i + channels - 1 < rgba.length; i += channels) {
+    if (rgba[i + channels - 1] <= 128) continue;
+    opaque++;
+    // Luminancia Rec.709 sobre sRGB (aproximación suficiente para elegir escena).
+    const l = (0.2126 * rgba[i] + 0.7152 * rgba[i + 1] + 0.0722 * rgba[i + 2]) / 255;
+    if (l < TONE_DARK_L) dark++;
+    else if (l > TONE_LIGHT_L) light++;
+  }
+  if (opaque < 50) return 'mid';
+  if (dark / opaque >= TONE_MAJORITY) return 'dark';
+  if (light / opaque >= TONE_MAJORITY) return 'light';
+  return 'mid';
+}
+
 export function getAdaptiveBgConfig(
   productType: StaticProductType,
   brand: StaticBrand,
+  /** Tono medido del envase (classifyProductTone). Sin él, recetas por defecto. */
+  tone?: ProductTone,
 ): AdaptiveBgConfig {
   // Suffijos CORTOS. Antes eran de ~400 chars combinados y hacían que el prompt
   // total superara ~1000 chars — Flux Schnell se atragantaba y devolvía un output
@@ -180,12 +222,33 @@ export function getAdaptiveBgConfig(
         layout: UNISTYLES_LAYOUTS.vertical,
       },
     };
+    // Contraste: un frasco NEGRO sobre Nocturne (piedra negra) pierde el borde
+    // → el hero pasa a piedra marfil cálida con el mismo roce champán. Un
+    // envase CLARO/transparente sobre el marfil del catálogo pierde el borde
+    // → el catálogo pasa a la contraparte pizarra del dossier.
+    if (tone === 'dark') {
+      formats.hero = {
+        recipeId: 'ivory-stone.hero.v1',
+        label: 'Unistyles · Piedra marfil (hero 4:5, envase oscuro)',
+        prompt:
+          'luxury campaign studio set, level honed warm ivory limestone floor leading into a seamless soft ivory backdrop, broad diffused light from the far upper left with a faint champagne gold graze, gentle neutral fill from the right, calm tonal gradient, fine subtle texture, quiet open left side' + HD + NO_DUP,
+        layout: UNISTYLES_LAYOUTS.hero,
+      };
+    } else if (tone === 'light') {
+      formats.adaptive = {
+        recipeId: 'slate-sweep.catalog.v1',
+        label: 'Unistyles · Pizarra (catálogo 1:1, envase claro)',
+        prompt:
+          'seamless deep charcoal slate matte mineral studio sweep, level smooth floor curving into the backdrop, soft gentle light pooling on the center of the floor, broad soft key from the upper left, faint champagne gold glow at the far left edge, calm tonal gradient, quiet luxury' + HD + NO_DUP,
+        layout: UNISTYLES_LAYOUTS.catalog,
+      };
+    }
     return {
       // `prompt` = el del catálogo 1:1 (es el que muestra y edita el modal "Cambiar").
       prompt: formats.adaptive.prompt,
       shadowType: 'contact',
       bgMode: 'fast',
-      label: 'Unistyles · Marfil / Nocturne / Nicho',
+      label: `Unistyles · ${formats.adaptive.label.split(' · ')[1].split(' (')[0]} / ${formats.hero.label.split(' · ')[1].split(' (')[0]} / Nicho`,
       seed,
       formats,
       whiteLayout: UNISTYLES_LAYOUTS.white,

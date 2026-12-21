@@ -58,7 +58,7 @@ La paleta (`#0B0B0B` / `#C9A24D` / `#F5F1EA`) es **provisional**: viene del brie
 - La paleta es provisional.
 - La sombra es geométrica (elipses), no una proyección de la silueta.
 - En 9:16 el producto queda más chico (≤ 42 % del alto) para respetar las zonas de UI.
-- Un frasco muy oscuro sobre Nocturne puede perder contraste. El dossier lo resuelve en la Fase 3 (Vision elige escena clara u oscura). Hoy no se detecta.
+- Un frasco muy oscuro sobre Nocturne perdía contraste. **Actualizado 2026-12-21:** se mide el tono del recorte sin IA (`classifyProductTone`); el envase oscuro pasa el hero a piedra marfil y el claro pasa el catálogo a pizarra. Los umbrales (0.25 / 0.75 / 55 %) están SIN VERIFICAR con fotos reales.
 - Los fondos de perfume del catálogo existente cambian al regenerarse.
 
 ## Evidencia

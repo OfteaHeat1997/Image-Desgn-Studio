@@ -53,6 +53,11 @@ Paleta **provisional** (no verificada contra la web oficial): negro `#0B0B0B`, o
 | `hero` 4:5 | `nocturne.hero.v1` | Piedra negra mate, roce champán arriba-izquierda | 0.64 · 0.82 · 0.46 × 0.58 (x 0.08–0.40 libre para texto) | Contacto + proyectada |
 | `vertical` 9:16 | `ivory-alcove.social.v1` | Yeso marfil con nicho en arco al borde derecho | 0.47 · 0.73 · 0.63 × 0.42 (arriba 17 % y abajo 20 % libres) | Contacto + proyectada |
 
+**Escena de contraste según el tono del envase** (2026-12-21, sin IA): después de normalizar, el navegador mide el recorte con `classifyProductTone`. Cuenta los píxeles opacos con luminancia < 0.25 (oscuros) y > 0.75 (claros); un extremo gana si reúne ≥ 55 %.
+- Envase **oscuro** (ej. Vibranza, frasco negro): el hero Nocturne pasa a `ivory-stone.hero.v1` (piedra marfil + roce champán), porque negro sobre negro pierde el borde.
+- Envase **claro/transparente**: el catálogo marfil pasa a `slate-sweep.catalog.v1` (pizarra), la contraparte del dossier.
+- Tono medio o no medible: recetas por defecto.
+
 **Cómo se coloca el producto** (`composeWithLayout` en `src/lib/processing/bg-generate.ts`):
 1. Recorta al alfa visible: una fila o columna con menos de ~0.2 % de píxeles opacos no cuenta, así que las motas sueltas de la máscara no agrandan la caja.
 2. Escala uniforme hasta tocar el primer límite.
