@@ -132,7 +132,7 @@ The four provider clients (`fal.ts`, `replicate.ts`, `fashn.ts`, `withoutbg.ts`)
 
 ### Vercel Timeouts
 
-Long-running routes have per-route `maxDuration` in `vercel.json`. When adding a new slow route (anything invoking video/avatar/model generation), register it there or it will time out at Vercel's 60s default. Current entries: `video`, `avatar`, `model-create`, `tryon`, `ad-create`, `batch` → 300s; `upscale` → 120s.
+Long-running routes have per-route `maxDuration` in `unistudio/vercel.json`; routes without one get Vercel's default (300s). **Never add a catch-all glob** like `src/app/api/**/*.ts` there: until 2026-12-21 one set 60s and it beat the per-route overrides — `/api/tryon` was killed at 62s (measured) and lingerie steps showed `Unexpected token 'A'... is not valid JSON` (Vercel's plain-text error page).
 
 ### AI Model Identifiers
 

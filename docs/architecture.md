@@ -245,7 +245,7 @@ Los pasos independientes — bg-remove y model-create, por ejemplo — corren **
 | **Estrategia de ramas** | Trunk-Based: todo a `main` |
 | **Base de datos** | PostgreSQL vía Prisma 7. **Opcional** |
 | **Almacenamiento** | Vercel Blob para binarios. La DB guarda URLs, nunca bytes ([ADR-0010](decisions/0010-vercel-blob-almacenamiento.md)) |
-| **Timeouts** | `unistudio/vercel.json`. El glob `src/app/api/**/*.ts` da **60 s a todas** las rutas API; 12 tienen override a 300 s (video, avatar, model-create, tryon, upscale, ad-create, batch, bg-remove, bg-generate, jewelry-tryon, social-kit, jewelry-scene) y 6 a 120 s (inpaint, face-swap, outpaint, analyze-image, photo-clean, jewelry-prompts). Detalle en [`reference/api-routes.md`](reference/api-routes.md) |
+| **Timeouts** | `unistudio/vercel.json`. Sin glob general desde el 2026-12-21 (el de 60 s le ganaba a los overrides y cortaba `/api/tryon` a los 62 s): las rutas sin override usan el default de Vercel, 300 s; 12 tienen override a 300 s (video, avatar, model-create, tryon, upscale, ad-create, batch, bg-remove, bg-generate, jewelry-tryon, social-kit, jewelry-scene) y 6 a 120 s (inpaint, face-swap, outpaint, analyze-image, photo-clean, jewelry-prompts). Detalle en [`reference/api-routes.md`](reference/api-routes.md) |
 | **Salud** | `GET /api/health` reporta qué proveedores responden |
 | **Feature flags** | `LINGERIE_FLATTEN=0`, `DEBUG_KOLORS=1` — revierten en producción sin redeploy |
 | **Límite de subida** | El `.vercelignore` de la raíz mantiene el paquete bajo el límite de 10 MB. Los deploys corren **desde la raíz** |
