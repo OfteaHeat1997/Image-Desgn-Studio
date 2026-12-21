@@ -1,5 +1,23 @@
 # UniStudio — Changelog
 
+## 2026-12-21 — Lencería: casi todos los pasos fallaban (solo funcionaba el Paso 1)
+
+**Timeout de 60 s** (`bfa43ea`). Un glob general de `vercel.json` (`src/app/api/**/*.ts` → 60 s)
+le ganaba al override de 300 s de `/api/tryon`. Medido en producción: la llamada murió a los
+62 s con `FUNCTION_INVOCATION_TIMEOUT`, y el navegador mostraba `Unexpected token 'A'... is not
+valid JSON`. Sin el glob, la misma llamada corrió 274 s y devolvió JSON.
+
+**Uwear lento** (`96bbf66`). Después del arreglo, Uwear agotó sus 270 s sin entregar. En
+"Recomendado" ahora espera como máximo 170 s y cae a SeedDream → Kolors. No se sabe aún por
+qué Uwear tarda.
+
+**Leffa retirado por fal.ai** (`cbed701`, ADR-0014). La Foto Lateral pasa a FASHN v1.6
+maskless, el motor de la Foto Espalda. Leffa sale del selector. Etiqueta "Recomendado (Leffa)"
+corregida a Uwear. Sin verificar que FASHN devuelva un perfil real.
+
+**Video de la Modelo** (`cbed701`). Se quitó "lingerie" del prompt tras el
+`content_policy_violation` de fal. La imagen también fue marcada: puede no alcanzar.
+
 ## 2026-12-21 — Estáticos: frascos oscuros con escena clara y revisión de resultados más clara
 
 **Escena según el tono del frasco** (`39083f3`). Un frasco negro sobre la escena negra
