@@ -252,6 +252,8 @@ async function tryOnUwear(
   // Art Direction de Uwear (preset editorial de luz/escena/color). Opcional: si es
   // null/undefined, Uwear genera sin art direction = comportamiento actual.
   artDirectionId?: number | null,
+  /** Tope de espera del polling. Default del cliente: 270s (Uwear elegido a mano). */
+  pollTimeoutMs?: number,
 ): Promise<string> {
   // Qwen Intimate ('qwen-rapid-aio-v23') por DEFAULT: es el modelo de Uwear
   // ESPECIALISTA en lencería/intimates (mejor fidelidad de satén y cierre). Requiere
@@ -328,7 +330,7 @@ async function tryOnUwear(
     artDirectionId: effectiveArtDir,
   });
 
-  return await pollUwearGeneration(generationId);
+  return await pollUwearGeneration(generationId, pollTimeoutMs ? { timeoutMs: pollTimeoutMs } : {});
 }
 
 /**
@@ -442,6 +444,9 @@ async function tryOnSeedDream(
 }
 
 // Smart routing: picks the best provider based on garment type
+/** Espera maxima de Uwear dentro de 'auto', para dejar tiempo al respaldo. */
+const UWEAR_AUTO_POLL_MS = 170_000;
+
 async function smartTryOn(
   modelImage: string,
   garmentImage: string,
@@ -468,7 +473,12 @@ async function smartTryOn(
     // SeedDream → Kolors sin romper el pipeline.
     if (process.env.UWEAR_API_KEY?.trim()) {
       try {
-        const url = await tryOnUwear(garmentImage, category, garmentType, garmentDescription, scenePrompt, undefined, artDirectionId);
+        // ESPERA ACOTADA. Sin tope, Uwear esperaba 270s; si no terminaba, el
+        // respaldo (SeedDream ~25-40s) arrancaba con la funcion ya en el limite de
+        // 300s de Vercel y la respuesta era la pagina de error en texto. Medido
+        // 2026-12-21: Uwear agoto los 270s sin terminar. Con 170s queda margen
+        // para que SeedDream o Kolors entreguen. Uwear sano tarda ~35s.
+        const url = await tryOnUwear(garmentImage, category, garmentType, garmentDescription, scenePrompt, undefined, artDirectionId, UWEAR_AUTO_POLL_MS);
         return { url, provider: 'uwear' };
       } catch (err) {
         console.warn(

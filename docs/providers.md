@@ -26,14 +26,14 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 | Paso | Proveedor real hoy | Costo | Estado |
 |---|---|---|---|
 | 1. Aislar producto | Photoroom ghost (`auto`) → Grounded SAM → rembg | $0.10 / $0.01 / $0 | ✅ funciona, pero **avisa mal** (ver §5.1) |
-| 2. Foto frontal (try-on) | **Uwear** (default) → SeedDream → Kolors | ~$0.20 / $0.03 / $0.02 | ✅ |
-| 3. Foto lateral | **Leffa** (`fal-ai/leffa/virtual-tryon`) | $0.04 | ✅ |
+| 2. Foto frontal (try-on) | **Uwear** (default) → SeedDream → Kolors | ~$0.20 / $0.03 / $0.02 | ⚠️ Uwear no terminó en 270 s (2026-12-21, ver §3.9) |
+| 3. Foto lateral | **Leffa** (`fal-ai/leffa/virtual-tryon`) | $0.04 | ❌ **fal.ai retiró Leffa** (404, 2026-12-21, ver §3.9) |
 | 4. Foto espalda | **FASHN v1.6** maskless (`segmentation_free: true`) | $0.075 | ⚠️ da resultado, con defecto conocido (ver §5.2) |
 | 5. Detalle macro | Uwear + `macro-crop` (Sharp, sin IA) | ~$0.20 + $0 | ✅ |
 | Cuerpo completo | flux-fill-pro (outpaint) → **SeedDream** si NSFW | $0.05 | ✅ |
 | Textura (post try-on) | flux-fill-pro (inpaint) | $0.04 | ⚠️ |
 | Video 360° producto | **wan-2.2-fast** | $0.05 | ✅ |
-| Video modelo | **Kling 2.6** | $0.35 | ✅ |
+| Video modelo | **Kling 2.6** | $0.35 | ❌ filtro de contenido de fal marca la imagen como `sexual` (2026-12-21, ver §3.9) |
 
 **Costo verificado end-to-end** (2026-08-08, bra `011473`): **~$0.15 solo fotos, ~$0.55 con los dos videos.**
 
@@ -226,6 +226,17 @@ No es un parámetro mal puesto, es estructural:
 **Hallazgo:** con el primer prompt de verificación, la candidata de Belcorp (logo **rediseñado** "ÉSIKA" en mayúsculas y frasco inclinado) salió como "high", aunque la propia nota decía que el logo cambiaba. Se endureció el prompt: un logo distinto es otra edición del envase, y una foto inclinada no sirve como packshot; en los dos casos `same_product=false`. **SIN VERIFICAR:** el prompt endurecido no se pudo volver a correr; la cuenta de Anthropic se quedó sin crédito en la tercera prueba (`credit balance is too low`). Configuración actual: `effort: medium` + `max_content_tokens: 6000` en web fetch, también SIN VERIFICAR.
 
 ---
+
+### 3.9 Lencería: casi todos los pasos fallaban (2026-12-21)
+
+Reporte: solo el Paso 1 funcionaba. Tres causas distintas, medidas el mismo día:
+
+| Síntoma en pantalla | Causa | Cómo se midió | Estado |
+|---|---|---|---|
+| `Unexpected token 'A', "An error o"... is not valid JSON` | El glob `src/app/api/**/*.ts` → 60 s de `vercel.json` le ganaba al override de 300 s de `/api/tryon` | `POST /api/tryon` (Uwear forzado) en producción → `504 FUNCTION_INVOCATION_TIMEOUT` a los **62 s** | **PROBADO y arreglado** (`bfa43ea`): sin el glob, la misma llamada corrió 274 s y devolvió JSON |
+| (después del arreglo) `Uwear: la generación no completó dentro del tiempo límite.` | Uwear no entregó en 270 s. En `auto` eso dejaba al respaldo SeedDream sin tiempo antes de los 300 s | Misma llamada, 274 s | Mitigado: en `auto` Uwear espera como máximo 170 s y cae a SeedDream → Kolors. **SIN VERIFICAR** por qué Uwear está lento |
+| `fal.ai API returned 404: Application "leffa" not found` | fal.ai **retiró** `fal-ai/leffa/virtual-tryon` | `api.fal.ai/v1/models?endpoint_id=fal-ai/leffa/virtual-tryon` → `Endpoint(s) not found`. En el catálogo siguen `fal-ai/fashn/tryon/v1.6`; Kolors (`fal-ai/kling/v1-5/kolors-virtual-try-on`) figura **deprecated** | Pendiente: elegir reemplazo para la Foto Lateral |
+| Video modelo: `content_policy_violation` (`categories: ["sexual"]`) | El checker de fal marca el prompt, el negative prompt **y la imagen** de la modelo en lencería | Error devuelto por fal al pipeline | Pendiente: cambiar el prompt no alcanza porque la imagen también se marca |
 
 ## 4. Precios verificados (2026-08-14)
 
