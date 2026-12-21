@@ -27,13 +27,13 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 |---|---|---|---|
 | 1. Aislar producto | Photoroom ghost (`auto`) → Grounded SAM → rembg | $0.10 / $0.01 / $0 | ✅ funciona, pero **avisa mal** (ver §5.1) |
 | 2. Foto frontal (try-on) | **Uwear** (default) → SeedDream → Kolors | ~$0.20 / $0.03 / $0.02 | ⚠️ Uwear no terminó en 270 s (2026-12-21, ver §3.9) |
-| 3. Foto lateral | **Leffa** (`fal-ai/leffa/virtual-tryon`) | $0.04 | ❌ **fal.ai retiró Leffa** (404, 2026-12-21, ver §3.9) |
+| 3. Foto lateral | **FASHN v1.6** maskless (`segmentation_free: true`) sobre el perfil del avatar — antes Leffa, **retirado por fal.ai** (404, 2026-12-21, [ADR-0014](decisions/0014-leffa-retirado-lateral-fashn.md)) | $0.075 | ⚠️ SIN VERIFICAR en perfil (ver §3.9) |
 | 4. Foto espalda | **FASHN v1.6** maskless (`segmentation_free: true`) | $0.075 | ⚠️ da resultado, con defecto conocido (ver §5.2) |
 | 5. Detalle macro | Uwear + `macro-crop` (Sharp, sin IA) | ~$0.20 + $0 | ✅ |
 | Cuerpo completo | flux-fill-pro (outpaint) → **SeedDream** si NSFW | $0.05 | ✅ |
 | Textura (post try-on) | flux-fill-pro (inpaint) | $0.04 | ⚠️ |
 | Video 360° producto | **wan-2.2-fast** | $0.05 | ✅ |
-| Video modelo | **Kling 2.6** | $0.35 | ❌ filtro de contenido de fal marca la imagen como `sexual` (2026-12-21, ver §3.9) |
+| Video modelo | **Kling 2.6** | $0.35 | ⚠️ filtro de contenido de fal marcó prompt e imagen como `sexual` (2026-12-21); se quitó "lingerie" del prompt, SIN VERIFICAR (ver §3.9) |
 
 **Costo verificado end-to-end** (2026-08-08, bra `011473`): **~$0.15 solo fotos, ~$0.55 con los dos videos.**
 
@@ -235,8 +235,8 @@ Reporte: solo el Paso 1 funcionaba. Tres causas distintas, medidas el mismo día
 |---|---|---|---|
 | `Unexpected token 'A', "An error o"... is not valid JSON` | El glob `src/app/api/**/*.ts` → 60 s de `vercel.json` le ganaba al override de 300 s de `/api/tryon` | `POST /api/tryon` (Uwear forzado) en producción → `504 FUNCTION_INVOCATION_TIMEOUT` a los **62 s** | **PROBADO y arreglado** (`bfa43ea`): sin el glob, la misma llamada corrió 274 s y devolvió JSON |
 | (después del arreglo) `Uwear: la generación no completó dentro del tiempo límite.` | Uwear no entregó en 270 s. En `auto` eso dejaba al respaldo SeedDream sin tiempo antes de los 300 s | Misma llamada, 274 s | Mitigado: en `auto` Uwear espera como máximo 170 s y cae a SeedDream → Kolors. **SIN VERIFICAR** por qué Uwear está lento |
-| `fal.ai API returned 404: Application "leffa" not found` | fal.ai **retiró** `fal-ai/leffa/virtual-tryon` | `api.fal.ai/v1/models?endpoint_id=fal-ai/leffa/virtual-tryon` → `Endpoint(s) not found`. En el catálogo siguen `fal-ai/fashn/tryon/v1.6`; Kolors (`fal-ai/kling/v1-5/kolors-virtual-try-on`) figura **deprecated** | Pendiente: elegir reemplazo para la Foto Lateral |
-| Video modelo: `content_policy_violation` (`categories: ["sexual"]`) | El checker de fal marca el prompt, el negative prompt **y la imagen** de la modelo en lencería | Error devuelto por fal al pipeline | Pendiente: cambiar el prompt no alcanza porque la imagen también se marca |
+| `fal.ai API returned 404: Application "leffa" not found` | fal.ai **retiró** `fal-ai/leffa/virtual-tryon` | `api.fal.ai/v1/models?endpoint_id=fal-ai/leffa/virtual-tryon` → `Endpoint(s) not found`. En el catálogo siguen `fal-ai/fashn/tryon/v1.6`; Kolors (`fal-ai/kling/v1-5/kolors-virtual-try-on`) figura **deprecated** | Foto Lateral → FASHN v1.6 maskless ([ADR-0014](decisions/0014-leffa-retirado-lateral-fashn.md)), **SIN VERIFICAR** en perfil. Leffa fuera del selector |
+| Video modelo: `content_policy_violation` (`categories: ["sexual"]`) | El checker de fal marca el prompt, el negative prompt **y la imagen** de la modelo en lencería | Error devuelto por fal al pipeline | Decisión de la usuaria: quitar "lingerie" del prompt (ahora: "wearing the outfit shown in the photo"). **HIPÓTESIS**: puede seguir fallando porque la imagen también se marca |
 
 ## 4. Precios verificados (2026-08-14)
 
@@ -260,7 +260,7 @@ Reporte: solo el Paso 1 funcionaba. Tres causas distintas, medidas el mismo día
 |---|---|---|
 | Try-on | Kolors | $0.02 |
 | Try-on | SeedDream v4 edit | $0.03 |
-| Try-on | Leffa | $0.04 |
+| Try-on | ~~Leffa~~ (retirado 2026-12-21) | ~~$0.04~~ |
 | Try-on | **FASHN v1.6** | **$0.075** |
 | Try-on | **Uwear** | **~$0.20** ($0.10/crédito, pay-as-you-go, sin suscripción) |
 | Crear modelo IA | SeedDream | $0.055 |
@@ -322,6 +322,7 @@ Cuando Uwear falla, el `catch` solo hace `console.warn` → cae a SeedDream y **
 | Cambiar un generativo por **otro generativo** para ganar fidelidad | ❌ SeedDream, Kolors y FASHN fallan igual: todos re-dibujan |
 | Subir `guidance_scale` / `num_inference_steps` en Leffa para la espalda | ❌ El problema es **qué región puede pintar**, no con cuánta fuerza |
 | Prompt engineering para el Paso 4 con Leffa | ❌ Leffa **no recibe texto**. Solo dos URLs y `garment_type` |
+| Volver a usar Leffa | ❌ fal.ai retiró `fal-ai/leffa/virtual-tryon` (404, 2026-12-21) |
 | `segmentation_free: false` en FASHN | ❌ El paso dejó de devolver imagen (2026-08-10) |
 | IDM-VTON / CatVTON para vista trasera | ❌ Mismo linaje VITON-HD → mismo fallo. CatVTON además es research-only |
 | Photoroom **Basic** para habilitar el Paso 1 | ❌ Ghost mannequin está en Plus. Basic no lo habilita |

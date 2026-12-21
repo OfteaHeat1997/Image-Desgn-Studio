@@ -41,6 +41,7 @@ Sin ADRs, esa información sobrevive solo en la memoria de quien la vivió. Con 
 | [0011](0011-determinista-antes-que-ia.md) | Sharp y ffmpeg antes que IA cuando el resultado es determinista | Aceptado | 2026-08-10 |
 | [0012](0012-fondos-perfume-identidad-unistyles.md) | Fondos de perfume con identidad Unistyles: una escena y un layout por formato | Propuesto | 2026-12-21 |
 | [0013](0013-foto-oficial-antes-que-upscale.md) | Foto oficial verificada como fuente; ningún upscaler generativo toca la etiqueta | Propuesto | 2026-12-21 |
+| [0014](0014-leffa-retirado-lateral-fashn.md) | La Foto Lateral usa FASHN v1.6 porque fal.ai retiró Leffa | Propuesto | 2026-12-21 |
 
 ## Cómo escribir uno nuevo
 

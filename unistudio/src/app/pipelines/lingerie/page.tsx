@@ -261,7 +261,8 @@ const TRYON_PROVIDER_OPTIONS: { value: TryonProvider; label: string; hint: strin
   // que ya sabemos que fallan.
   { value: "auto",     label: "Recomendado (Uwear)",  hint: "La opcion segura. Recibe la ficha del producto que Claude Vision saca de tu foto, asi que conserva el cierre y los paneles aunque sean del mismo color que la tela — clave en beige, blanco y nude. ~35 s." },
   { value: "uwear",    label: "Uwear — rapido",       hint: "Plataforma de moda: modelo mas realista y solo ~35 s. Usa SU propio avatar (siempre el mismo), no la modelo IA del paso anterior. ~$0.20." },
-  { value: "leffa",    label: "Leffa — misma modelo IA", hint: "Viste TU modelo IA (la misma mujer en todos los pasos) y conserva la textura exacta de la tela. PERO no lee la ficha del producto: en prendas claras pierde los detalles del mismo color que la tela. ~4 min · $0.04." },
+  // Leffa salio de la lista el 2026-12-21: fal.ai retiro el endpoint
+  // (fal-ai/leffa/virtual-tryon → 404). Ver ADR-0014.
   { value: "seedream", label: "SeedDream — solo para probar rapido", hint: "25 s, pero REDIBUJA el producto: cambia el escote y el cierre. Sirve para ver el encuadre rapido, NO para el catalogo. $0.03." },
 ];
 
@@ -2580,7 +2581,7 @@ async function tryOnLeffaAsync(
     const pollJson = await pollRes.json();
     if (!pollJson.success) throw new Error(pollJson.error || "Leffa fallo durante la generacion.");
     if (pollJson.data?.done) {
-      return { resultUrl: pollJson.data.url, cost: pollJson.data.cost ?? 0.04, usedProvider: "leffa" };
+      return { resultUrl: pollJson.data.url, cost: pollJson.data.cost ?? 0.04, usedProvider: engine };
     }
   }
   throw new Error("Leffa tardo mas de 6 minutos. Dale 'Rehacer' o proba otro proveedor.");
@@ -3130,11 +3131,13 @@ async function runStep(
         abortSignal,
         false, // backView
         true,  // sideView
-        // LEFFA, NO FASHN. Se probo FASHN por velocidad (~15s vs ~4min) y el
-        // resultado fue peor en lo que importa: devolvia una foto DE FRENTE y
-        // con OTRA mujer. FASHN con segmentation_free redibuja demasiado y
-        // pierde tanto la vista como la identidad del avatar. Leffa es lento
-        // pero deforma sobre el perfil real y conserva las dos cosas.
+        // FASHN, PORQUE LEFFA YA NO EXISTE. fal.ai retiro fal-ai/leffa/virtual-tryon
+        // (404 "Application leffa not found", 2026-12-21) y la Foto Lateral
+        // fallaba siempre. Antes se habia descartado FASHN aca porque a veces
+        // devolvia una foto de frente y con otra mujer; desde entonces la ruta
+        // ajusta la prenda a su bounding box (fix de la Foto Espalda,
+        // 2026-11-11). SIN VERIFICAR en perfil — ver ADR-0014.
+        "fashn",
       );
       return { resultUrl: leffaSide.resultUrl, cost: leffaSide.cost, usedProvider: leffaSide.usedProvider };
     }
@@ -3310,15 +3313,11 @@ async function runStep(
     //
     // Leffa sigue disponible eligiendolo a mano: gana cuando la prioridad es la
     // textura exacta de la tela y el producto tiene buen contraste.
-    const useLeffa = providerOverride === "leffa";
-    if (useLeffa) {
-      // Leffa SI necesita la modelo: viste exactamente la que le pasamos. El guard
-      // de arriba solo la exige para proveedores que la usan, asi que aca se
-      // vuelve a verificar con un mensaje que dice como salir del problema.
-      if (!sharedModelUrl) {
-        throw new Error("Leffa viste TU modelo IA, así que necesita ese paso. Corré 'Crear Modelo IA', o elegí Uwear (trae su propia modelo).");
-      }
-      return await tryOnLeffaAsync(sharedModelUrl, inputUrl, category, abortSignal);
+    // Leffa fue retirado por fal.ai (2026-12-21, ADR-0014). Un job guardado de
+    // antes puede traer providerOverride "leffa": se avisa en vez de pegarle a un
+    // endpoint que ya no existe.
+    if (providerOverride === "leffa") {
+      throw new Error("Leffa ya no existe: fal.ai lo retiró. Elegí 'Recomendado (Uwear)' en el selector de proveedor y reintentá.");
     }
 
     const res = await fetch("/api/tryon", {
@@ -3499,7 +3498,7 @@ async function runStep(
     const actionPrompt = actionOverride && actionOverride !== "auto"
       ? VIDEO_ACTION_OPTIONS.find((a) => a.value === actionOverride)?.promptHint
       : "subtle breathing, gentle weight shift from one leg to another, slight head turn, natural blink, hands resting at sides";
-    const fullPrompt = `Realistic woman posing naturally for a fashion catalog wearing lingerie. ${actionPrompt}. Photorealistic skin texture with pores and natural light reflection. Hair moves softly with body movement. No exaggerated motion. Studio lighting consistent across all frames.`;
+    const fullPrompt = `Realistic woman posing naturally for a fashion catalog wearing the outfit shown in the photo. ${actionPrompt}. Photorealistic skin texture with pores and natural light reflection. Hair moves softly with body movement. No exaggerated motion. Studio lighting consistent across all frames.`;
     // negative_prompt diseñado para evitar el bug de wan-2.2-fast (look muñeco,
     // morphing, identidad cambiando entre frames). Kling 2.6 lo acepta nativo.
     const negativePrompt = "doll-like, plastic skin, waxy face, morphing features, uncanny valley, flickering, identity change, distorted limbs, extra fingers, exaggerated motion, dance moves, jumping, duplicate, split screen";

@@ -401,7 +401,7 @@ export const LINGERIE_PIPELINE_ES: LingeriePipelineCopy = {
     heading: 'Configuración del Modelo IA',
     uwearNoticeBold: 'No aplica con Uwear.',
     uwearNoticeBody: ' Uwear genera su propia modelo (siempre la misma), así que estos ajustes no cambian nada y el paso "Crear Modelo IA" se salta — te ahorrás $0.055 por producto. Si querés controlar tono de piel, edad y cuerpo, elegí ',
-    uwearNoticeProvider: 'Leffa',
+    uwearNoticeProvider: 'SeedDream',
     uwearNoticeTail: ' en la Foto Frontal.',
     reuseNotePre: 'El modelo se genera ',
     reuseNoteBold: 'una sola vez',
@@ -749,7 +749,7 @@ export const LINGERIE_PIPELINE_ES: LingeriePipelineCopy = {
     docsTips: 'Tips',
     methodLabel: 'Método:',
     providerLabel: 'Proveedor:',
-    fixedProvider: 'Vista real del avatar + Leffa',
+    fixedProvider: 'Vista real del avatar + FASHN',
     fixedProviderWhy: 'No se elige: es el único camino que devuelve esta vista. Parte de una foto real del avatar (perfil o espalda) y le deforma tu prenda encima, sin generar una persona nueva.',
     poseLabel: 'Pose:',
     actionLabel: 'Acción:',
@@ -829,16 +829,16 @@ export const LINGERIE_PIPELINE_ES: LingeriePipelineCopy = {
   },
   tryonProviders: {
     auto: {
-      label: 'Recomendado (Leffa)',
-      hint: 'La opcion segura. Warpea los pixeles REALES de tu prenda en vez de redibujarla: respeta silueta, cierre y paneles. Tarda ~2 min.',
+      label: 'Recomendado (Uwear)',
+      hint: 'La opcion segura. Recibe la ficha del producto que Claude Vision saca de tu foto, asi que conserva el cierre y los paneles aunque sean del mismo color que la tela. Si Uwear no responde, cae a SeedDream. ~35 s.',
     },
     uwear: {
       label: 'Uwear — rapido',
       hint: 'Plataforma de moda: modelo mas realista y solo ~35 s. Usa SU propio avatar (siempre el mismo), no la modelo IA del paso anterior. ~$0.20.',
     },
     leffa: {
-      label: 'Leffa — maxima fidelidad',
-      hint: 'Igual que Recomendado, elegido a mano. Viste TU modelo IA, asi que la misma mujer aparece en todos los pasos. ~2 min · $0.04.',
+      label: 'Leffa — retirado',
+      hint: 'fal.ai retiro Leffa en diciembre de 2026. Elegi Recomendado (Uwear).',
     },
     seedream: {
       label: 'SeedDream — solo para probar rapido',
@@ -1086,7 +1086,7 @@ export const LINGERIE_PIPELINE_EN: LingeriePipelineCopy = {
     heading: 'AI Model Setup',
     uwearNoticeBold: "Doesn't apply with Uwear.",
     uwearNoticeBody: ' Uwear generates its own model (always the same one), so these settings change nothing and the "Create AI Model" step is skipped — saving you $0.055 per product. To control skin tone, age and body type, pick ',
-    uwearNoticeProvider: 'Leffa',
+    uwearNoticeProvider: 'SeedDream',
     uwearNoticeTail: ' in the Front Photo step.',
     reuseNotePre: 'The model is generated ',
     reuseNoteBold: 'just once',
@@ -1432,7 +1432,7 @@ export const LINGERIE_PIPELINE_EN: LingeriePipelineCopy = {
     docsTips: 'Tips',
     methodLabel: 'Method:',
     providerLabel: 'Provider:',
-    fixedProvider: 'Real avatar view + Leffa',
+    fixedProvider: 'Real avatar view + FASHN',
     fixedProviderWhy: 'Not selectable: it is the only path that returns this view. It starts from a real avatar photo (side or back) and warps your garment onto it, without generating a new person.',
     poseLabel: 'Pose:',
     actionLabel: 'Action:',
@@ -1512,16 +1512,16 @@ export const LINGERIE_PIPELINE_EN: LingeriePipelineCopy = {
   },
   tryonProviders: {
     auto: {
-      label: 'Recommended (Leffa)',
-      hint: 'The safe option. It warps the REAL pixels of your garment instead of redrawing it: it respects the silhouette, closure and panels. Takes ~2 min.',
+      label: 'Recommended (Uwear)',
+      hint: 'The safe option. It receives the product sheet Claude Vision extracts from your photo, so it keeps the closure and panels even when they match the fabric color. If Uwear does not answer, it falls back to SeedDream. ~35 s.',
     },
     uwear: {
       label: 'Uwear — fast',
       hint: 'Fashion platform: a more realistic model and only ~35 s. Uses ITS own avatar (always the same one), not the AI model from the previous step. ~$0.20.',
     },
     leffa: {
-      label: 'Leffa — maximum fidelity',
-      hint: 'Same as Recommended, picked by hand. It dresses YOUR AI model, so the same woman appears in every step. ~2 min · $0.04.',
+      label: 'Leffa — retired',
+      hint: 'fal.ai retired Leffa in December 2026. Pick Recommended (Uwear).',
     },
     seedream: {
       label: 'SeedDream — just for a quick test',

@@ -250,7 +250,7 @@ export const POST = withApiErrorHandler('tryon-async', async (request: NextReque
       requestId: queued.request_id,
       statusUrl: queued.status_url,
       responseUrl: queued.response_url,
-      provider: 'leffa',
+      provider: useFashn ? 'fashn' : 'leffa',
     },
   });
 });
