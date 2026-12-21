@@ -76,11 +76,17 @@ export interface StaticFormatRecipe {
  * Se usa sólo para dirigir FONDOS: nunca recolorea el producto.
  */
 export const UNISTYLES_BRAND_PROFILE = {
-  version: 'unistyles-brief-draft-v1',
-  ink: '#0B0B0B', // negro profundo
-  champagne: '#C9A24D', // oro champán (acento, nunca dominante)
-  ivory: '#F5F1EA', // marfil suave
-  white: '#FFFFFF', // blanco e-commerce exacto
+  // Verificada 2026-12-21 contra la web de Unistyles (repo Unistyles-Website,
+  // rama fix/auditoria-oct2026, services/frontend/src/styles/main.css :root —
+  // el dorado tiene 82 usos). Reemplaza la paleta provisional del dossier
+  // (#0B0B0B / #C9A24D / #F5F1EA), que era casi idéntica.
+  version: 'unistyles-web-v2-2026-12',
+  ink: '#1A1A1A', // --charcoal: titulares
+  champagne: '#C5A55A', // --gold: acento de marca, nunca dominante
+  ivory: '#FAF8F5', // --bg-page: blanco cálido
+  sand: '#F3EDE6', // --bg-section: crema arena
+  navy: '#1F3347', // --navy: footer/overlays
+  white: '#FFFFFF', // blanco e-commerce exacto (salida blanca)
 } as const;
 
 /**

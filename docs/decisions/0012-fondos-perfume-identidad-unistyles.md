@@ -35,7 +35,7 @@ El compositor recibe un `layout` opcional:
 
 Sin `layout`, todo funciona como antes, así que las otras categorías y pipelines no cambian.
 
-La paleta (`#0B0B0B` / `#C9A24D` / `#F5F1EA`) es **provisional**: viene del brief del dossier y no está verificada contra la web oficial de Unistyles. Vive versionada en `UNISTYLES_BRAND_PROFILE`.
+La paleta (`#0B0B0B` / `#C9A24D` / `#F5F1EA`) era **provisional**: venía del brief del dossier. **Actualizado 2026-12-21:** verificada contra el código de la web de Unistyles (`#1A1A1A` / `#C5A55A` / `#FAF8F5` / `#F3EDE6`, casi idéntica). Vive versionada en `UNISTYLES_BRAND_PROFILE`.
 
 ## Alternativas consideradas
 

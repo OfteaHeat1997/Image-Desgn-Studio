@@ -53,7 +53,7 @@ Los formatos de color comparten el SKU/seed. **Excepción, perfumes (2026-12-21)
 
 > Decisión: [ADR-0012](../decisions/0012-fondos-perfume-identidad-unistyles.md) (Propuesto). Fuente: dossier *"Dossier del pipeline estático de producto"*, 2026-12-21.
 
-Paleta **provisional** (no verificada contra la web oficial): negro `#0B0B0B`, oro champán `#C9A24D` (solo acento), marfil `#F5F1EA`. Vive en `UNISTYLES_BRAND_PROFILE` (`src/lib/pipelines/static-product.ts`). Solo dirige el fondo: nunca recolorea el producto.
+Paleta **verificada el 2026-12-21** contra el código de la web de Unistyles (`services/frontend/src/styles/main.css`, rama `fix/auditoria-oct2026`): carbón `#1A1A1A`, oro `#C5A55A` (solo acento), blanco cálido `#FAF8F5`, crema arena `#F3EDE6`, azul marino `#1F3347`. Tipografías de la web: Playfair Display (títulos) e Inter (texto). La provisional del dossier (`#0B0B0B` / `#C9A24D` / `#F5F1EA`) era casi idéntica. Vive en `UNISTYLES_BRAND_PROFILE` (`src/lib/pipelines/static-product.ts`). Solo dirige el fondo: nunca recolorea el producto.
 
 | Output | Receta | Escena | Layout (x · base y · máx. ancho × alto) | Sombra |
 |---|---|---|---|---|
