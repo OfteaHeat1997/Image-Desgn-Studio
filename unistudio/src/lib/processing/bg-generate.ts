@@ -447,6 +447,175 @@ function aspectRatioToCanvas(aspectRatio: string, baseSize: number = 1024): { wi
   return { width: Math.round(baseSize * (ratioW / ratioH)), height: baseSize };
 }
 
+// ---------------------------------------------------------------------------
+// Layout explícito: anclaje en el piso + sombra (dossier Unistyles, Fase 1)
+// ---------------------------------------------------------------------------
+
+/**
+ * Dónde y a qué tamaño va el producto en el lienzo final. Todas las
+ * coordenadas están normalizadas (0..1) desde la esquina superior izquierda.
+ *
+ * - `x`: centro horizontal de la huella (footprint) del producto.
+ * - `supportY`: línea del piso donde apoya la BASE real del producto (no la
+ *   caja con padding transparente — esa era la causa del producto flotando).
+ * - `maxW` / `maxH`: el producto escala UNIFORME hasta tocar el primero de
+ *   los dos límites.
+ * - `shadow`: 'soft' = sombra de contacto ajustada a la base + sombra
+ *   proyectada suave hacia la derecha (la luz clave de las recetas viene de
+ *   arriba a la izquierda). 'none' = sin sombra.
+ */
+export interface ProductLayout {
+  x: number;
+  supportY: number;
+  maxW: number;
+  maxH: number;
+  shadow?: 'none' | 'soft';
+}
+
+/** Valida un layout que llega por JSON. Devuelve undefined si no es válido. */
+export function parseProductLayout(raw: unknown): ProductLayout | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const inUnit = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1;
+  if (!inUnit(r.x) || !inUnit(r.supportY) || !inUnit(r.maxW) || !inUnit(r.maxH)) return undefined;
+  return {
+    x: r.x,
+    supportY: r.supportY,
+    maxW: r.maxW,
+    maxH: r.maxH,
+    shadow: r.shadow === 'soft' ? 'soft' : 'none',
+  };
+}
+
+/**
+ * Recorta el producto a su contorno VISIBLE (alfa real), ignorando motas
+ * sueltas de la máscara: una fila/columna sólo cuenta si tiene al menos
+ * `minRun` píxeles opacos. Sin esto, el padding transparente que deja
+ * bg-remove se convertía en la "base" y el producto quedaba flotando.
+ */
+async function cropToVisibleAlpha(buffer: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+  const minRun = Math.max(2, Math.round(Math.min(width, height) * 0.002));
+  const rowCount = new Uint32Array(height);
+  const colCount = new Uint32Array(width);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * channels + channels - 1] > 16) {
+        rowCount[y]++;
+        colCount[x]++;
+      }
+    }
+  }
+  let top = 0;
+  while (top < height && rowCount[top] < minRun) top++;
+  let bottom = height - 1;
+  while (bottom > top && rowCount[bottom] < minRun) bottom--;
+  let left = 0;
+  while (left < width && colCount[left] < minRun) left++;
+  let right = width - 1;
+  while (right > left && colCount[right] < minRun) right--;
+  if (top >= bottom || left >= right) return buffer; // máscara rara: no tocar
+  return sharp(buffer)
+    .extract({ left, top, width: right - left + 1, height: bottom - top + 1 })
+    .png()
+    .toBuffer();
+}
+
+/**
+ * Mide la huella de la base: el tramo horizontal opaco en la franja inferior
+ * del producto ya escalado. Un frasco con tapa ancha y base angosta apoya con
+ * la base, no con la tapa — la sombra de contacto debe medir eso.
+ */
+async function measureFootprint(buffer: Buffer): Promise<{ left: number; right: number }> {
+  const { data, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+  const band = Math.max(3, Math.round(height * 0.03));
+  let minX = width;
+  let maxX = -1;
+  for (let y = height - band; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * channels + channels - 1] > 128) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+      }
+    }
+  }
+  if (maxX < minX) return { left: 0, right: width };
+  return { left: minX, right: maxX + 1 };
+}
+
+/**
+ * Compone el producto (píxeles originales, nunca regenerados) sobre un fondo
+ * ya del tamaño del lienzo, siguiendo un layout explícito:
+ * fondo → sombra proyectada → sombra de contacto → producto.
+ */
+async function composeWithLayout(
+  bgBuffer: Buffer,
+  canvas: { width: number; height: number },
+  transparentProduct: Buffer,
+  layout: ProductLayout,
+): Promise<sharp.Sharp> {
+  const cropped = await cropToVisibleAlpha(transparentProduct);
+  const resized = await sharp(cropped)
+    .resize(Math.round(canvas.width * layout.maxW), Math.round(canvas.height * layout.maxH), {
+      fit: 'inside',
+      withoutEnlargement: false,
+    })
+    .png()
+    .toBuffer();
+  const meta = await sharp(resized).metadata();
+  const prodW = meta.width ?? 1;
+  const prodH = meta.height ?? 1;
+  const foot = await measureFootprint(resized);
+  const footW = Math.max(1, foot.right - foot.left);
+
+  // Se centra la HUELLA (no la caja) en x; la base cae exactamente en supportY.
+  const footCenterInProduct = (foot.left + foot.right) / 2;
+  let left = Math.round(canvas.width * layout.x - footCenterInProduct);
+  left = Math.min(Math.max(0, left), Math.max(0, canvas.width - prodW));
+  const baseY = Math.round(canvas.height * layout.supportY);
+  const top = Math.max(0, baseY - prodH);
+
+  const layers: sharp.OverlayOptions[] = [];
+  if (layout.shadow === 'soft') {
+    const cx = left + footCenterInProduct;
+    const by = top + prodH; // base real tras el clamp
+    const contactRx = footW * 0.56;
+    const contactRy = Math.max(6, footW * 0.06);
+    // Proyectada: sale de la base hacia la derecha (luz clave arriba-izquierda),
+    // apenas por detrás del producto, muy suave y de baja opacidad.
+    // Largo ~1.2× la huella: sombra presente pero corta (luz difusa, no sol duro).
+    const castRx = footW * 0.75;
+    const castRy = Math.max(10, footW * 0.12);
+    const castCx = cx + castRx * 0.6;
+    const castCy = by - castRy * 0.35;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}">
+  <defs>
+    <radialGradient id="contact" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="#000" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cast" cx="30%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="${castCx.toFixed(1)}" cy="${castCy.toFixed(1)}" rx="${castRx.toFixed(1)}" ry="${castRy.toFixed(1)}" fill="url(#cast)"/>
+  <ellipse cx="${cx.toFixed(1)}" cy="${by.toFixed(1)}" rx="${contactRx.toFixed(1)}" ry="${contactRy.toFixed(1)}" fill="url(#contact)"/>
+</svg>`;
+    const shadowPng = await sharp(Buffer.from(svg))
+      .blur(Math.max(1, Math.round(footW * 0.015)))
+      .png()
+      .toBuffer();
+    layers.push({ input: shadowPng, left: 0, top: 0 });
+  }
+  layers.push({ input: resized, left, top });
+
+  return sharp(bgBuffer).composite(layers);
+}
+
 /**
  * Fallback for precise mode when Kontext Pro flags the content.
  * Removes the background with rembg, then composites onto a solid color
@@ -605,6 +774,7 @@ export async function generateBgFast(
   aspectRatio: string = '1:1',
   imageUrl?: string,
   seed?: number,
+  layout?: ProductLayout,
 ): Promise<string> {
   // Gap 7 cache check — si ya generamos un bg con el mismo (prompt, aspect, seed)
   // devolvemos esa URL y composeamos el producto actual encima (abajo).
@@ -680,6 +850,17 @@ export async function generateBgFast(
     // de Flux (~1024 nativo) se estira a 2000 (cover); un fondo un pelín suave no
     // importa, lo que importa es que el PRODUCTO quede nítido.
     const canvas = aspectRatioToCanvas(aspectRatio, 2000);
+
+    // Layout explícito (pipeline Estáticos, recetas Unistyles): base apoyada en
+    // su línea de piso + sombra. Sin layout se mantiene el comportamiento previo.
+    if (layout) {
+      const bg = await sharp(bgBuffer).resize(canvas.width, canvas.height, { fit: 'cover' }).png().toBuffer();
+      const composed = await composeWithLayout(bg, canvas, transparentBuffer, layout);
+      const out = await composed.jpeg({ quality: 92 }).toBuffer();
+      const url = await uploadToBlob(out, 'image/jpeg', 'bg-fast.jpg');
+      return url ?? `data:image/jpeg;base64,${out.toString('base64')}`;
+    }
+
     const productMaxW = Math.round(canvas.width * 0.80);
     const productMaxH = Math.round(canvas.height * 0.85);
 
@@ -744,11 +925,42 @@ export async function compositeOnSolidColor(
   hexColor: string,
   aspectRatio: string = '1:1',
   baseSize: number = 2000,
+  layout?: ProductLayout,
 ): Promise<string> {
   // Step 1: conseguir el producto sobre transparente. Si la imagen que llega YA
   // viene recortada (es el caso del pipeline de estaticos, que corre bg-remove
   // en el paso 2), no se vuelve a llamar a Replicate. Ver loadTransparentProduct.
   const transparentBuffer = await loadTransparentProduct(imageUrl);
+
+  // Layout explícito: el producto APOYA en su línea de piso (y=0.87 para el
+  // blanco e-commerce) en vez de quedar centrado vertical. El fondo sigue
+  // siendo el hex exacto, generado en código.
+  if (layout) {
+    const hexL = hexColor.replace('#', '').trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(hexL)) {
+      throw new Error(`compositeOnSolidColor: invalid hex color "${hexColor}" — expected #RRGGBB.`);
+    }
+    const canvasL = aspectRatioToCanvas(aspectRatio, baseSize);
+    const solid = await sharp({
+      create: {
+        width: canvasL.width,
+        height: canvasL.height,
+        channels: 4,
+        background: {
+          r: parseInt(hexL.slice(0, 2), 16),
+          g: parseInt(hexL.slice(2, 4), 16),
+          b: parseInt(hexL.slice(4, 6), 16),
+          alpha: 1,
+        },
+      },
+    })
+      .png()
+      .toBuffer();
+    const composed = await composeWithLayout(solid, canvasL, transparentBuffer, layout);
+    const out = await composed.png().toBuffer();
+    const url = await uploadToBlob(out, 'image/png', 'white-ecommerce.png');
+    return url ?? `data:image/png;base64,${out.toString('base64')}`;
+  }
 
   // Step 2: canvas + product sizing (80% width, 85% height — same ratios as
   // existing fallback so all 3 outputs of the static-product pipeline keep the

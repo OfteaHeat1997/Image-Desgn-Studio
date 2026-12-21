@@ -2,7 +2,7 @@
 
 > Para: Unistyles (Curaçao) — **240 productos** (146 perfumes + 49 cremas + 28 desodorantes + 11 bloqueador + 6 facial + maquillaje futuro)
 
-**Última actualización:** 2026-04-29
+**Última actualización:** 2026-12-21
 **Estado:** Implementado + composite-first + 3 outputs en paralelo. Producto pixel-perfect garantizado (no pasa por modelo generativo).
 **Ruta API:** No tiene ruta propia — la página llama a `/api/bg-remove`, `/api/enhance`, `/api/bg-generate` (con `style: 'pure-white'` o `style: 'custom'` + `mode: 'fast'`).
 **Página UI:** `/pipelines/static-product`
@@ -19,9 +19,35 @@ Cada job genera 3 imágenes en paralelo desde el mismo input normalizado:
 |---|---|---|---|---|
 | ⬜ `white` | #FFFFFF puro vía Sharp (no Flux) | 1:1 | $0 | Amazon, MercadoLibre, Shopify listings que requieren blanco verdadero |
 | 🎨 `adaptive` | Decidido por (productType, brand) — mármol, gradient, playa | 1:1 | $0.003 | Catálogo web, Instagram feed, look Sephora/MAC |
+| 🖼️ `hero` | Mismo fondo adaptativo, mismo seed | 4:5 | $0.003 | Feed de Instagram/Facebook |
 | 📱 `vertical` | Mismo fondo adaptativo, mismo seed | 9:16 | $0.003 | Reels, Stories, TikTok |
 
-Los 3 comparten el SKU/seed, así que la coherencia visual entre formatos está garantizada.
+Los formatos de color comparten el SKU/seed. **Excepción, perfumes (2026-12-21):** cada formato tiene su propia escena y su layout (ver abajo).
+
+## Identidad Unistyles (perfumes)
+
+> Decisión: [ADR-0012](../decisions/0012-fondos-perfume-identidad-unistyles.md) (Propuesto). Fuente: dossier *"Dossier del pipeline estático de producto"*, 2026-12-21.
+
+Paleta **provisional** (no verificada contra la web oficial): negro `#0B0B0B`, oro champán `#C9A24D` (solo acento), marfil `#F5F1EA`. Vive en `UNISTYLES_BRAND_PROFILE` (`src/lib/pipelines/static-product.ts`). Solo dirige el fondo: nunca recolorea el producto.
+
+| Output | Receta | Escena | Layout (x · base y · máx. ancho × alto) | Sombra |
+|---|---|---|---|---|
+| `white` 1:1 | — (Sharp) | `#FFFFFF` exacto, sin IA | 0.50 · 0.87 · 0.82 × 0.82 | No (existe el paso opt-in "sombra") |
+| `adaptive` 1:1 | `ivory-sweep.catalog.v1` | Barrido marfil mate, luz arriba-izquierda | 0.50 · 0.82 · 0.76 × 0.68 | Contacto + proyectada |
+| `hero` 4:5 | `nocturne.hero.v1` | Piedra negra mate, roce champán arriba-izquierda | 0.64 · 0.82 · 0.46 × 0.58 (x 0.08–0.40 libre para texto) | Contacto + proyectada |
+| `vertical` 9:16 | `ivory-alcove.social.v1` | Yeso marfil con nicho en arco al borde derecho | 0.47 · 0.73 · 0.63 × 0.42 (arriba 17 % y abajo 20 % libres) | Contacto + proyectada |
+
+**Cómo se coloca el producto** (`composeWithLayout` en `src/lib/processing/bg-generate.ts`):
+1. Recorta al alfa visible: una fila o columna con menos de ~0.2 % de píxeles opacos no cuenta, así que las motas sueltas de la máscara no agrandan la caja.
+2. Escala uniforme hasta tocar el primer límite.
+3. Mide la huella de la base (el 3 % inferior), la centra en `x` y la apoya exactamente en la línea `supportY`.
+4. Compone en orden: fondo → sombra proyectada (hacia la derecha) → sombra de contacto → producto.
+
+**Reglas de prompt:** solo lenguaje positivo y tonos en palabras, nunca hex. Flux Schnell dibuja lo que se nombra, aunque sea con "no", y no respeta códigos hex.
+
+**Escena manual / prompt editado:** si la usuaria elige una escena manual, esa escena manda en los 3 formatos y no se usan las recetas. Si edita el prompt en "Cambiar", se mantienen el anclaje y la sombra, pero el hero vuelve al centro.
+
+**Pendiente (Fases 2–3 del dossier):** biblioteca de escenarios aprobados guardada en Blob (coste de fondo $0 por SKU); Vision que elija la escena clara u oscura según el contraste del frasco; verificar la paleta contra la web oficial.
 
 ---
 
@@ -41,9 +67,7 @@ A diferencia de un pipeline genérico "bg-remove + white bg", este pipeline **de
 
 | Categoría | Marca (si aplica) | Fondo base | Sombra | Estética |
 |---|---|---|---|---|
-| Perfume | Esika / Yanbal / L'Bel (premium) | Gradient suave beige→dorado con reflejo en superficie | Hard shadow para sentir peso del vidrio | Estándar Sephora/Ulta |
-| Perfume | Cyzone (teen) | Fondo liso color vibrante (coral, lila, turquesa) con bokeh sutil | Soft shadow | Coherente con branding juvenil |
-| Perfume | Avon | Beige cálido minimalista | Soft shadow | Clásico/casero |
+| Perfume | **Todas** (la escena es de la tienda, no del fabricante) | Recetas Unistyles por formato — ver [Identidad Unistyles](#identidad-unistyles-perfumes) | Contacto + proyectada suave (Sharp) | Marfil / Nocturne / Nicho — [ADR-0012](../decisions/0012-fondos-perfume-identidad-unistyles.md) |
 | Crema | Hidratante corporal (Yanbal Ccori/Seda/Totalist) | Beige cálido con textura spa (lino sugerido) | Contact + soft | Estándar Nivea/Olay |
 | Crema | Anti-age (Esika Renacer / L'Bel Totalist Avocado / Yanbal Triple Acción) | Mármol blanco premium con reflejo | Hard contact + highlight | Estándar La Mer/SK-II |
 | Crema | Hot body gel (Avon/Salome) | Fondo rojo suave degradado | Soft shadow | Llamativa/energética |

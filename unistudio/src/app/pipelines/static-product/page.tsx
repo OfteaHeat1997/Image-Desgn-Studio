@@ -253,7 +253,10 @@ const STEP_META: Record<StepKey, StepMeta> = {
       "Schnell puede rechazar el prompt por filtro NSFW blando para algunas marcas premium (palabra 'luxury' dispara) — con retry automático en este branch.",
       "Si el prompt supera ~150 palabras (combo HD+NO_DUP+brand), retry con prompt strippeado.",
     ],
-    tips: ["Si sale raro, click 'Cambiar' para editar el prompt y regenerar.", "Adaptive y vertical comparten seed → look cohesivo entre 1:1 y 9:16."],
+    tips: [
+      "Si sale raro, click 'Cambiar' para editar el prompt y regenerar.",
+      "Perfumes: escena Unistyles marfil, con el frasco apoyado en el piso y su sombra.",
+    ],
   },
   hero: {
     label: "Hero editorial 4:5",
@@ -267,6 +270,7 @@ const STEP_META: Record<StepKey, StepMeta> = {
     tips: [
       "Usá este output para el feed de Instagram y Facebook — el 4:5 ocupa más pantalla que el 1:1.",
       "Comparte seed con adaptativo y vertical → los 3 formatos se ven cohesivos.",
+      "Perfumes: escena propia Nocturne (negro + champán) con el frasco a la derecha y espacio libre a la izquierda para texto.",
     ],
   },
   vertical: {
@@ -278,7 +282,10 @@ const STEP_META: Record<StepKey, StepMeta> = {
     provider: "Flux Schnell + Sharp composite. Mismo seed que adaptive.",
     duration: "8–15 s",
     canFail: ["Mismo riesgo que adaptive (filtro NSFW)."],
-    tips: ["Usá este output para Reels y Stories."],
+    tips: [
+      "Usá este output para Reels y Stories.",
+      "Perfumes: escena propia de nicho marfil; arriba y abajo quedan libres para la interfaz de Stories.",
+    ],
   },
   upscale: {
     label: "Alta resolución + QC",
@@ -934,7 +941,14 @@ export default function StaticProductPipelinePage() {
       // marca de agua). Photoroom se quitó: quedamos en que NO sirve para HD y su
       // sandbox mete marca de agua. El HD lo da el paso 1 (SUPIR), no Photoroom.
       void usePhotoroom;
-      const whiteBody = { imageUrl: inputUrl, mode: "fast", style: "pure-white", aspectRatio: "1:1" };
+      // whiteLayout (perfumes): la base apoya en y=0.87 en vez de centrar.
+      const whiteBody = {
+        imageUrl: inputUrl,
+        mode: "fast",
+        style: "pure-white",
+        aspectRatio: "1:1",
+        ...(config.whiteLayout ? { layout: config.whiteLayout } : {}),
+      };
       const r = await fetch("/api/bg-generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -946,11 +960,22 @@ export default function StaticProductPipelinePage() {
       return { url: d.data.url || d.data.imageUrl, cost: d.cost ?? 0 };
     }
 
-    // adaptive (1:1), hero (4:5) and vertical (9:16) share the same prompt +
-    // seed → cohesive catalog look across all three formats. Always use
-    // mode:'fast' so the product is composited (pixel-perfect), never
-    // re-imagined by Kontext Pro.
+    // Si la categoría tiene recetas por formato (perfumes → Unistyles), cada
+    // output usa SU escena + SU layout (anclaje en el piso + sombra). Si no,
+    // los 3 comparten prompt + seed como antes. Siempre mode:'fast' → el
+    // producto se compone pixel-perfect, nunca lo re-imagina un modelo.
     const aspectRatio = key === "vertical" ? "9:16" : key === "hero" ? "4:5" : "1:1";
+    const fmt =
+      key === "adaptive" || key === "hero" || key === "vertical" ? config.formats?.[key] : undefined;
+    const customOverride = overridePrompt?.trim();
+    // Con prompt editado a mano la escena ya no es la de la receta: se mantiene
+    // anclaje + sombra, pero el hero vuelve al centro (no hay hueco para texto
+    // garantizado a la izquierda).
+    const layout = fmt
+      ? customOverride && key === "hero"
+        ? { ...fmt.layout, x: 0.5 }
+        : fmt.layout
+      : undefined;
     const r = await fetch("/api/bg-generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -959,9 +984,10 @@ export default function StaticProductPipelinePage() {
         imageUrl: inputUrl,
         mode: "fast",
         style: "custom",
-        customPrompt: overridePrompt?.trim() || config.prompt,
+        customPrompt: customOverride || fmt?.prompt || config.prompt,
         aspectRatio,
         seed: config.seed,
+        ...(layout ? { layout } : {}),
       }),
     });
     const d = await safeJson(r);
@@ -1128,6 +1154,8 @@ export default function StaticProductPipelinePage() {
       if (manualScene) {
         config.prompt = manualScene.prompt;
         config.label = manualScene.label;
+        // La escena manual manda en los 3 formatos: sin recetas por formato.
+        config.formats = undefined;
       }
       // FIX (diagnóstico Vision #1 — frasco fantasma): NO describir el producto
       // en el prompt del FONDO. El producto real se compone encima (composite-
@@ -1398,6 +1426,13 @@ export default function StaticProductPipelinePage() {
       return;
     }
     const config = getAdaptiveBgConfig(job.productType, job.brand);
+    // Igual que en processJob: si hay escena manual, esa escena manda.
+    const manualScene = findScenePreset(job.sceneOverride);
+    if (manualScene) {
+      config.prompt = manualScene.prompt;
+      config.label = manualScene.label;
+      config.formats = undefined;
+    }
     setReRunningJobId(jobId);
     updateJob(jobId, { status: "generating", error: undefined });
     try {

@@ -39,6 +39,7 @@ Sin ADRs, esa información sobrevive solo en la memoria de quien la vivió. Con 
 | [0009](0009-claude-vision-anclaje-fidelidad.md) | Claude Vision como anclaje de fidelidad en todo proveedor con texto | Aceptado | 2026-08-08 |
 | [0010](0010-vercel-blob-almacenamiento.md) | Vercel Blob como almacenamiento durable; prohibido base64 en la DB | Aceptado | 2026-08-09 |
 | [0011](0011-determinista-antes-que-ia.md) | Sharp y ffmpeg antes que IA cuando el resultado es determinista | Aceptado | 2026-08-10 |
+| [0012](0012-fondos-perfume-identidad-unistyles.md) | Fondos de perfume con identidad Unistyles: una escena y un layout por formato | Propuesto | 2026-12-21 |
 
 ## Cómo escribir uno nuevo
 

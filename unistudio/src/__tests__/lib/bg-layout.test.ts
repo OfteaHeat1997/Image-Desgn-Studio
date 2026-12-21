@@ -1,0 +1,122 @@
+/**
+ * Layout explícito del compositor (pipeline Estáticos, recetas Unistyles).
+ * Verifica las invariantes del dossier que se pueden medir sin IA:
+ *  - el padding transparente NO cuenta como base (producto flotando),
+ *  - la base real cae en la línea supportY,
+ *  - el blanco sigue siendo #FFFFFF exacto fuera del producto,
+ *  - los píxeles del producto no cambian de color.
+ */
+import sharp from 'sharp';
+
+jest.mock('@/lib/api/replicate', () => ({ runModel: jest.fn(), extractOutputUrl: jest.fn() }));
+jest.mock('@/lib/processing/bg-remove', () => ({ removeBgReplicate: jest.fn() }));
+jest.mock('@/lib/api/blob', () => ({ uploadToBlob: jest.fn(async () => null) }));
+
+import { compositeOnSolidColor, parseProductLayout } from '@/lib/processing/bg-generate';
+
+/** "Frasco" rojo 200x400 dentro de un PNG 600x900 con mucho padding transparente. */
+async function paddedProductDataUrl(): Promise<string> {
+  const bottle = await sharp({
+    create: { width: 200, height: 400, channels: 4, background: { r: 200, g: 20, b: 40, alpha: 1 } },
+  })
+    .png()
+    .toBuffer();
+  const padded = await sharp({
+    create: { width: 600, height: 900, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    // base del frasco a 300px del borde inferior → antes esto hacía flotar el producto
+    .composite([{ input: bottle, left: 200, top: 200 }])
+    .png()
+    .toBuffer();
+  return `data:image/png;base64,${padded.toString('base64')}`;
+}
+
+async function decode(dataUrl: string) {
+  const buf = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+  return sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+}
+
+describe('parseProductLayout', () => {
+  it('acepta un layout válido y normaliza shadow', () => {
+    expect(parseProductLayout({ x: 0.5, supportY: 0.87, maxW: 0.82, maxH: 0.82 })).toEqual({
+      x: 0.5,
+      supportY: 0.87,
+      maxW: 0.82,
+      maxH: 0.82,
+      shadow: 'none',
+    });
+  });
+
+  it('rechaza valores fuera de 0..1 o ausentes', () => {
+    expect(parseProductLayout({ x: 1.5, supportY: 0.8, maxW: 0.5, maxH: 0.5 })).toBeUndefined();
+    expect(parseProductLayout({ x: 0.5, supportY: 0.8 })).toBeUndefined();
+    expect(parseProductLayout(null)).toBeUndefined();
+    expect(parseProductLayout('x')).toBeUndefined();
+  });
+});
+
+describe('compositeOnSolidColor con layout', () => {
+  it('apoya la base real en supportY, centra la huella y deja #FFFFFF exacto alrededor', async () => {
+    const url = await compositeOnSolidColor(
+      await paddedProductDataUrl(),
+      '#FFFFFF',
+      '1:1',
+      1000,
+      { x: 0.5, supportY: 0.87, maxW: 0.82, maxH: 0.82, shadow: 'none' },
+    );
+    const { data, info } = await decode(url);
+    expect(info.width).toBe(1000);
+    expect(info.height).toBe(1000);
+
+    const px = (x: number, y: number) => {
+      const i = (y * info.width + x) * info.channels;
+      return [data[i], data[i + 1], data[i + 2]];
+    };
+    let minY = info.height;
+    let maxY = -1;
+    let minX = info.width;
+    let maxX = -1;
+    for (let y = 0; y < info.height; y++) {
+      for (let x = 0; x < info.width; x++) {
+        const [r, g, b] = px(x, y);
+        if (!(r === 255 && g === 255 && b === 255)) {
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+          minX = Math.min(minX, x);
+          maxX = Math.max(maxX, x);
+        }
+      }
+    }
+    // Base del producto exactamente en la línea del piso (870), no 300px más arriba.
+    expect(maxY + 1).toBe(870);
+    // Escala uniforme limitada por la altura: 820px de alto, 410 de ancho (ratio 1:2).
+    expect(maxY - minY + 1).toBe(820);
+    expect(Math.abs((minX + maxX) / 2 - 500)).toBeLessThanOrEqual(1);
+    // Producto intacto en su centro; esquinas blanco exacto.
+    expect(px(500, 500)).toEqual([200, 20, 40]);
+    expect(px(5, 5)).toEqual([255, 255, 255]);
+    expect(px(995, 995)).toEqual([255, 255, 255]);
+  });
+
+  it('con shadow soft oscurece el piso junto a la base pero no toca el producto', async () => {
+    const url = await compositeOnSolidColor(
+      await paddedProductDataUrl(),
+      '#F5F1EA',
+      '1:1',
+      1000,
+      { x: 0.5, supportY: 0.82, maxW: 0.76, maxH: 0.68, shadow: 'soft' },
+    );
+    const { data, info } = await decode(url);
+    const px = (x: number, y: number) => {
+      const i = (y * info.width + x) * info.channels;
+      return [data[i], data[i + 1], data[i + 2]];
+    };
+    // Justo debajo de la base (y=820): más oscuro que el marfil.
+    const [r] = px(500, 824);
+    expect(r).toBeLessThan(0xf5);
+    // Lejos del producto: marfil intacto.
+    expect(px(20, 20)).toEqual([0xf5, 0xf1, 0xea]);
+    // Producto intacto.
+    expect(px(500, 600)).toEqual([200, 20, 40]);
+  });
+});

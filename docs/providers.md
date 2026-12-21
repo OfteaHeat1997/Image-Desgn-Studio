@@ -43,7 +43,7 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 |---|---|---|
 | Aislar | `bg-remove` | $0.01 |
 | Fondo blanco | **Sharp** (no IA) | $0 |
-| Fondo adaptativo + vertical | Flux (modo fast) + composite Sharp | $0.003 c/u |
+| Fondo catálogo + hero + vertical | Flux Schnell (modo fast) + composite Sharp. Perfumes: una escena Unistyles por formato + anclaje y sombra en Sharp ([ADR-0012](decisions/0012-fondos-perfume-identidad-unistyles.md), SIN VERIFICAR con fondos reales) | $0.003 c/u |
 | Alternativa todo-en-uno | **Photoroom Plus** (recorte + fondo + sombra en 1 llamada) | $0.10 |
 
 **Garantía del pipeline:** el producto **nunca** pasa por un modelo generativo. Se compositea el pixel original sobre el fondo generado. Etiqueta, vidrio y color quedan idénticos.

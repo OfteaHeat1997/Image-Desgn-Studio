@@ -10,6 +10,7 @@ import {
   generateBgCreative,
   generateBgFast,
   compositeOnSolidColor,
+  parseProductLayout,
   BACKGROUND_PRESETS,
 } from '@/lib/processing/bg-generate';
 import { ensureHttpUrl } from '@/lib/api/replicate';
@@ -59,6 +60,7 @@ export async function POST(request: NextRequest) {
       provider,
       shadow,
       sandbox,
+      layout: rawLayout,
     } = body as {
       imageUrl?: string;
       mode: 'precise' | 'creative' | 'fast';
@@ -86,7 +88,14 @@ export async function POST(request: NextRequest) {
        * desactiva si el request manda explícitamente sandbox:false.
        */
       sandbox?: boolean;
+      /**
+       * Opcional (pipeline Estáticos): anclaje + escala + sombra del producto
+       * en el lienzo final. Sólo aplica a 'fast' y a los estilos de color
+       * sólido. Sin él, la colocación es la de siempre.
+       */
+      layout?: unknown;
     };
+    const layout = parseProductLayout(rawLayout);
 
     if (!mode) {
       return NextResponse.json(
@@ -184,7 +193,7 @@ export async function POST(request: NextRequest) {
         );
       }
       const hexColor = SOLID_COLOR_STYLES[style];
-      resultUrl = await compositeOnSolidColor(httpImageUrl, hexColor, aspectRatio);
+      resultUrl = await compositeOnSolidColor(httpImageUrl, hexColor, aspectRatio, 2000, layout);
       cost = MODE_COSTS.solid;
       await saveJob({
         operation: 'bg-generate',
@@ -233,7 +242,7 @@ export async function POST(request: NextRequest) {
         const preset = BACKGROUND_PRESETS[style];
         const prompt = customPrompt || preset?.prompt || style;
         // Pass httpImageUrl so the product is composited onto the generated background
-        resultUrl = await generateBgFast(prompt, aspectRatio, httpImageUrl, seed);
+        resultUrl = await generateBgFast(prompt, aspectRatio, httpImageUrl, seed, layout);
         break;
       }
 

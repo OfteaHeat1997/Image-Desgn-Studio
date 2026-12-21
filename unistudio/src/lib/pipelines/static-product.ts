@@ -12,6 +12,8 @@
  * Doc: docs/pipelines/static-product.md
  */
 
+import type { ProductLayout } from '@/lib/processing/bg-generate';
+
 export type StaticProductType =
   | 'perfume'
   | 'cream'
@@ -45,7 +47,54 @@ export interface AdaptiveBgConfig {
    * Range: 1..999_999. Estable entre runs.
    */
   seed: number;
+  /**
+   * Escena propia por formato (recetas de marca Unistyles). Si existe, cada
+   * output usa SU prompt + SU layout en vez de recortar el mismo fondo en tres
+   * proporciones (síntoma "los outputs se ven iguales" del dossier).
+   * Hoy sólo perfumes lo tienen.
+   */
+  formats?: Partial<Record<StaticFormatKey, StaticFormatRecipe>>;
+  /** Layout del blanco e-commerce (#FFFFFF exacto, sin IA). */
+  whiteLayout?: ProductLayout;
 }
+
+export type StaticFormatKey = 'adaptive' | 'hero' | 'vertical';
+
+export interface StaticFormatRecipe {
+  /** ID versionado de la receta — si cambia el prompt, sube la versión. */
+  recipeId: string;
+  prompt: string;
+  label: string;
+  layout: ProductLayout;
+}
+
+/**
+ * Paleta de marca Unistyles — PROVISIONAL. Viene del dossier
+ * (docs: unistudio-dossier-unistyles, 2026-12), que a su vez la tomó de un
+ * brief; NO está verificada contra la web oficial. Reemplazar cuando se
+ * confirme la guía de marca y subir BRAND_PROFILE_VERSION.
+ * Se usa sólo para dirigir FONDOS: nunca recolorea el producto.
+ */
+export const UNISTYLES_BRAND_PROFILE = {
+  version: 'unistyles-brief-draft-v1',
+  ink: '#0B0B0B', // negro profundo
+  champagne: '#C9A24D', // oro champán (acento, nunca dominante)
+  ivory: '#F5F1EA', // marfil suave
+  white: '#FFFFFF', // blanco e-commerce exacto
+} as const;
+
+/**
+ * Layouts por formato (dossier, "Output specifications"). Normalizados desde
+ * arriba-izquierda. supportY = línea donde apoya la base real del producto.
+ */
+export const UNISTYLES_LAYOUTS = {
+  white: { x: 0.5, supportY: 0.87, maxW: 0.82, maxH: 0.82, shadow: 'none' },
+  catalog: { x: 0.5, supportY: 0.82, maxW: 0.76, maxH: 0.68, shadow: 'soft' },
+  // Hero 4:5: producto a la derecha, x 0.08–0.40 queda libre para texto.
+  hero: { x: 0.64, supportY: 0.82, maxW: 0.46, maxH: 0.58, shadow: 'soft' },
+  // 9:16: arriba (y<0.17) y abajo (y>0.80) quedan libres para la UI de Stories.
+  vertical: { x: 0.47, supportY: 0.73, maxW: 0.63, maxH: 0.42, shadow: 'soft' },
+} as const satisfies Record<string, ProductLayout>;
 
 /**
  * Seed determinista por (productType, brand). Calculada con hash simple
@@ -81,8 +130,6 @@ export const BRAND_LABELS: Record<StaticBrand, string> = {
   other: 'Otra marca',
 };
 
-const PREMIUM_BRANDS: StaticBrand[] = ['esika', 'yanbal', 'lbel'];
-
 export function getAdaptiveBgConfig(
   productType: StaticProductType,
   brand: StaticBrand,
@@ -100,35 +147,48 @@ export function getAdaptiveBgConfig(
   const NO_DUP = ', pure abstract studio backdrop only, empty minimalist set design, plain uncluttered wallpaper aesthetic, wide open negative space, backdrop wall and floor only';
   const seed = brandSeed(productType, brand);
 
-  // --- Perfumes ---
+  // --- Perfumes — identidad de tienda Unistyles (dossier 2026-12) ---
+  // La escena la define la TIENDA, no el fabricante: todas las marcas de
+  // perfume comparten las mismas recetas (negro / champán / marfil). El seed
+  // por marca sigue dando una variante estable dentro de cada receta.
+  // Prompts SOLO en positivo y sin hex: Schnell no entiende "no X" (dibuja X)
+  // y no respeta códigos hex; se describen los tonos con palabras.
   if (productType === 'perfume') {
-    if (PREMIUM_BRANDS.includes(brand)) {
-      return {
+    const formats: Record<StaticFormatKey, StaticFormatRecipe> = {
+      // Catálogo 1:1 — "Catalog adaptive": barrido marfil mate, grilla coherente.
+      adaptive: {
+        recipeId: 'ivory-sweep.catalog.v1',
+        label: 'Unistyles · Marfil (catálogo 1:1)',
         prompt:
-          'warm cream seamless studio floor and backdrop, beige silk drape behind with soft folds, dried pampas grass to one side, warm golden sunlight and long soft shadows across the floor, luxury minimal, flat empty surface' + HD + NO_DUP,
-        shadowType: 'reflection',
-        bgMode: 'precise',
-        label: 'Gradient premium con reflejo (estilo Sephora)',
-        seed,
-      };
-    }
-    if (brand === 'cyzone') {
-      return {
+          'seamless warm ivory matte mineral studio sweep, level smooth floor curving into the backdrop, broad soft light from the upper left, gentle fill from the right, faint champagne gold glow at the far left edge, calm tonal gradient, quiet luxury' + HD + NO_DUP,
+        layout: UNISTYLES_LAYOUTS.catalog,
+      },
+      // Hero 4:5 — "Nocturne": piedra negra mate, roce champán, producto a la derecha.
+      hero: {
+        recipeId: 'nocturne.hero.v1',
+        label: 'Unistyles · Nocturne (hero 4:5)',
         prompt:
-          'vibrant coral-to-lilac gradient background with soft pastel bokeh highlights, youthful modern aesthetic with clean geometry, soft ambient lighting, fresh and dynamic' + HD + NO_DUP,
-        shadowType: 'drop',
-        bgMode: 'precise',
-        label: 'Fondo pastel juvenil',
-        seed,
-      };
-    }
+          'luxury campaign studio set, level honed near-black matte stone floor leading into a seamless deep black backdrop, broad diffused light from the far upper left with a faint champagne gold graze, restrained soft neutral fill from the right, deep tonal depth, fine subtle texture, calm dark left side' + HD + NO_DUP,
+        layout: UNISTYLES_LAYOUTS.hero,
+      },
+      // Social 9:16 — "Island Arch": yeso marfil con nicho en arco al borde.
+      vertical: {
+        recipeId: 'ivory-alcove.social.v1',
+        label: 'Unistyles · Nicho marfil (social 9:16)',
+        prompt:
+          'tall soft ivory lime plaster studio wall with a single shallow arched recess cropped at the far right edge, continuous honed ivory stone floor, broad diffused daylight from the upper left, soft bounce from the right, muted champagne warmth inside the recess, straight verticals, quiet luxury boutique' + HD + NO_DUP,
+        layout: UNISTYLES_LAYOUTS.vertical,
+      },
+    };
     return {
-      prompt:
-        'clean warm beige studio background with soft natural daylight from the left, subtle linen texture visible, minimal elegant soft lighting' + HD + NO_DUP,
-      shadowType: 'drop',
-      bgMode: 'precise',
-      label: 'Beige cálido minimalista',
+      // `prompt` = el del catálogo 1:1 (es el que muestra y edita el modal "Cambiar").
+      prompt: formats.adaptive.prompt,
+      shadowType: 'contact',
+      bgMode: 'fast',
+      label: 'Unistyles · Marfil / Nocturne / Nicho',
       seed,
+      formats,
+      whiteLayout: UNISTYLES_LAYOUTS.white,
     };
   }
 
