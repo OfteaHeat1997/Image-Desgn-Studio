@@ -1,5 +1,16 @@
 # UniStudio — Changelog
 
+## 2026-12-21 — Estáticos: frascos oscuros con escena clara y revisión de resultados más clara
+
+**Escena según el tono del frasco** (`39083f3`). Un frasco negro sobre la escena negra
+Nocturne perdía el borde. Ahora se mide el tono del recorte sin IA: un frasco oscuro va
+sobre piedra marfil y un envase claro sobre pizarra.
+
+**Revisar resultados** (`044f803`). Cada formato muestra el resultado grande y el original
+como miniatura. El visor a pantalla completa permite **Comparar** con el original (tecla C)
+y una lupa al 100 % para revisar la etiqueta (click o tecla Z). Sin probar en el navegador
+con un trabajo real.
+
 ## 2026-12-21 — Estáticos: buscar la foto oficial y dejar de redibujar la etiqueta
 
 **La etiqueta salía inventada ("ésika" → "6Biko").** La foto de la vendedora mide unos
