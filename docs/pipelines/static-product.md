@@ -24,6 +24,15 @@ Cada job genera 3 imágenes en paralelo desde el mismo input normalizado:
 
 Los formatos de color comparten el SKU/seed. **Excepción, perfumes (2026-12-21):** cada formato tiene su propia escena y su layout (ver abajo).
 
+## Revisar los resultados (UI, 2026-12-21)
+
+- Cada formato se muestra en **un solo panel con el resultado**. La foto original queda como miniatura de referencia abajo a la izquierda. Antes había dos paneles iguales con encuadres distintos y se veían desalineados.
+- En pantallas anchas los formatos van en 2 columnas, para ver el set completo junto.
+- El visor a pantalla completa (`src/components/pipeline/result-viewer.tsx`) tiene:
+  - **Comparar** (tecla C): el original aparece más chico al costado, como referencia;
+  - **Ver etiqueta al 100 %** (click en la imagen o tecla Z): lupa 2.5× que sigue al mouse, para revisar la etiqueta y el logo;
+  - Esc para cerrar.
+
 ## Foto oficial en alta resolución (opcional, antes de procesar)
 
 > Decisión: [ADR-0013](../decisions/0013-foto-oficial-antes-que-upscale.md) (Propuesto). Medición: `docs/providers.md` §3.8.

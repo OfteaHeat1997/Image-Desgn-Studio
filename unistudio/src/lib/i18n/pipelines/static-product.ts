@@ -198,6 +198,13 @@ export interface StaticProductPipelineCopy {
   lightbox: {
     close: string;
     download: string;
+    result: string;
+    original: string;
+    compare: string;
+    hideCompare: string;
+    zoomIn: string;
+    zoomOut: string;
+    zoomHint: string;
   };
   messages: {
     noneDownloaded: string;
@@ -511,6 +518,13 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
   lightbox: {
     close: 'Cerrar',
     download: 'Descargar imagen',
+    result: 'Resultado',
+    original: 'Original',
+    compare: 'Comparar con el original',
+    hideCompare: 'Ocultar original',
+    zoomIn: 'Ver etiqueta al 100 %',
+    zoomOut: 'Ver completa',
+    zoomHint: 'click en la imagen para revisar la etiqueta de cerca',
   },
   messages: {
     noneDownloaded: 'No se pudo descargar ninguna versión.',
@@ -826,6 +840,13 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
   lightbox: {
     close: 'Close',
     download: 'Download image',
+    result: 'Result',
+    original: 'Original',
+    compare: 'Compare with original',
+    hideCompare: 'Hide original',
+    zoomIn: 'View label at 100%',
+    zoomOut: 'View full',
+    zoomHint: 'click the image to check the label up close',
   },
   messages: {
     noneDownloaded: "Couldn't download any version.",

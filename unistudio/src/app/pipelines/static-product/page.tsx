@@ -25,6 +25,7 @@ import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { cn } from "@/lib/utils/cn";
 import { useI18n } from "@/hooks/useI18n";
+import { ResultViewer } from "@/components/pipeline/result-viewer";
 import { toast } from "@/hooks/use-toast";
 import { useGalleryStore } from "@/stores/gallery-store";
 import {
@@ -2247,8 +2248,8 @@ export default function StaticProductPipelinePage() {
                           })}
                         </div>
 
-                        {/* Outputs — big thumbnails with download + zoom + re-run */}
-                        <div className="grid grid-cols-1 gap-4">
+                        {/* Outputs — el set completo a la vista (2 columnas en pantallas anchas) */}
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                           {outputStepsFor(job).map((key) => {
                             const step = job.steps[key];
                             const meta = STEP_META[key];
@@ -2355,37 +2356,34 @@ export default function StaticProductPipelinePage() {
                                       playsInline
                                     />
                                   ) : (
-                                  // Dos paneles lado a lado (ANTES | DESPUÉS), ambos visibles y con zoom — como ORIGINAL | RESULT de lencería
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => setLightbox({ url: step.resultUrl!, before: job.previewUrl, label: `${job.file.name} — ${spMeta.label}` })}
-                                      className="group/img relative h-72 w-full overflow-hidden rounded-lg ring-1 ring-white/10 transition hover:ring-[var(--accent)]"
-                                      title={sp.steps.zoomBig}
-                                    >
-                                      <span className="absolute left-1.5 top-1.5 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Antes</span>
-                                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                                      <img src={job.previewUrl} alt="original" className="h-full w-full object-contain" style={{ background: "repeating-conic-gradient(#2a2a2a 0% 25%, #222 0% 50%) 0 0 / 12px 12px" }} />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setLightbox({ url: step.resultUrl!, before: job.previewUrl, label: `${job.file.name} — ${spMeta.label}` })}
-                                      className="group/img relative h-72 w-full overflow-hidden rounded-lg ring-1 ring-white/10 transition hover:ring-[var(--accent)]"
-                                      title={sp.steps.zoomBig}
-                                    >
-                                      <span className="absolute right-1.5 top-1.5 z-10 rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-black">Después</span>
-                                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                                      <img src={step.resultUrl} alt={spMeta.label} className="h-full w-full object-contain" style={{ background: "repeating-conic-gradient(#2a2a2a 0% 25%, #222 0% 50%) 0 0 / 12px 12px" }} />
-                                      <span className="absolute inset-x-0 bottom-0 z-10 flex h-8 items-center justify-center gap-1.5 bg-gradient-to-t from-black/90 to-transparent text-[10px] font-semibold text-white opacity-0 transition group-hover/img:opacity-100">
-                                        <Maximize2 className="h-3.5 w-3.5 text-[var(--accent)]" /> {sp.steps.zoomBig}
+                                  // Un solo panel: el RESULTADO manda. El original queda como
+                                  // miniatura de referencia (abajo a la izquierda). Antes eran dos
+                                  // paneles iguales con encuadres distintos y se veía desalineado
+                                  // (queja 2026-12-21: "no es intuitivo ni apetecible").
+                                  <button
+                                    type="button"
+                                    onClick={() => setLightbox({ url: step.resultUrl!, before: job.previewUrl, label: `${job.file.name} — ${spMeta.label}` })}
+                                    className="group/img relative block h-80 w-full overflow-hidden rounded-lg bg-[#141416] ring-1 ring-white/10 transition hover:ring-[var(--accent)]"
+                                    title={sp.steps.zoomBig}
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={step.resultUrl} alt={spMeta.label} className="h-full w-full object-contain transition duration-300 group-hover/img:scale-[1.02]" />
+                                    {job.previewUrl && (
+                                      <span className="absolute bottom-2 left-2 z-10 flex flex-col items-center gap-0.5 rounded-md bg-black/60 p-1 backdrop-blur-sm" title={sp.lightbox.original}>
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={job.previewUrl} alt={sp.lightbox.original} className="h-12 w-12 rounded bg-white object-contain" />
+                                        <span className="text-[8px] font-semibold uppercase tracking-wider text-gray-300">{sp.lightbox.original}</span>
                                       </span>
-                                      {step.warning && (
-                                        <span className="absolute left-1/2 top-1 z-10 -translate-x-1/2 rounded bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-semibold text-black shadow" title={step.warning}>
-                                          {sp.steps.reviewBadge}
-                                        </span>
-                                      )}
-                                    </button>
-                                  </div>
+                                    )}
+                                    <span className="absolute inset-x-0 bottom-0 z-[5] flex h-9 items-center justify-end gap-1.5 bg-gradient-to-t from-black/80 to-transparent px-3 text-[10px] font-semibold text-white opacity-0 transition group-hover/img:opacity-100">
+                                      <Maximize2 className="h-3.5 w-3.5 text-[var(--accent)]" /> {sp.steps.zoomBig}
+                                    </span>
+                                    {step.warning && (
+                                      <span className="absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-semibold text-black shadow" title={step.warning}>
+                                        {sp.steps.reviewBadge}
+                                      </span>
+                                    )}
+                                  </button>
                                   )
                                 ) : (
                                   <div className="flex h-72 w-full flex-col items-center justify-center gap-1.5 rounded bg-black/40 px-2 text-gray-600">
@@ -2651,59 +2649,13 @@ export default function StaticProductPipelinePage() {
 
       {/* Lightbox — full-size preview of any thumbnail. ESC or click outside closes. */}
       {lightbox && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
-          onClick={() => setLightbox(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightbox(null);
-            }}
-            className="absolute right-4 top-4 flex h-10 items-center gap-2 rounded-lg border border-[var(--border-accent)] bg-[var(--accent-dim)] px-3 font-semibold text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-[#0C0C0E]"
-            title={sp.lightbox.close}
-          >
-            <X className="h-5 w-5" />
-            <span className="text-sm">{sp.lightbox.close}</span>
-            <kbd className="hidden rounded border border-current/30 px-1 text-[12px] opacity-70 sm:inline">Esc</kbd>
-          </button>
-          <div className="flex max-h-full max-w-full flex-col items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            <p className="max-w-[80vw] truncate text-xs text-gray-300">{lightbox.label}</p>
-            {lightbox.before ? (
-              <div className="flex max-w-[94vw] items-center justify-center gap-3">
-                <div className="flex flex-col items-center gap-1.5">
-                  <span className="rounded bg-black/70 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">Antes</span>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={lightbox.before} alt="antes" className="max-h-[80vh] max-w-[45vw] rounded-lg object-contain" style={{ background: "repeating-conic-gradient(#1a1a1a 0% 25%, #0e0e0e 0% 50%) 0 0 / 16px 16px" }} />
-                </div>
-                <div className="flex flex-col items-center gap-1.5">
-                  <span className="rounded bg-[var(--accent)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-black">Después</span>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={lightbox.url} alt={lightbox.label} className="max-h-[80vh] max-w-[45vw] rounded-lg object-contain" style={{ background: "repeating-conic-gradient(#1a1a1a 0% 25%, #0e0e0e 0% 50%) 0 0 / 16px 16px" }} />
-                </div>
-              </div>
-            ) : (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={lightbox.url}
-                alt={lightbox.label}
-                className="max-h-[85vh] max-w-[90vw] rounded-lg object-contain"
-                style={{ background: "repeating-conic-gradient(#1a1a1a 0% 25%, #0e0e0e 0% 50%) 0 0 / 16px 16px" }}
-              />
-            )}
-            <a
-              href={lightbox.url}
-              download
-              className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {sp.lightbox.download}
-            </a>
-          </div>
-        </div>
+        <ResultViewer
+          url={lightbox.url}
+          before={lightbox.before}
+          label={lightbox.label}
+          labels={sp.lightbox}
+          onClose={() => setLightbox(null)}
+        />
       )}
     </div>
   );
