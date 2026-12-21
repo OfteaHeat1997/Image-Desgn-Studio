@@ -1,5 +1,23 @@
 # UniStudio — Changelog
 
+## 2026-12-21 — Estáticos: los perfumes salen con la identidad de Unistyles
+
+**Los fondos de perfume eran genéricos y los 3 formatos eran el mismo fondo recortado.**
+Siguiendo el dossier de Unistyles (Fase 1), cada formato de perfume tiene su propia
+escena de tienda: catálogo 1:1 marfil, hero 4:5 "Nocturne" (negro + roce champán, frasco
+a la derecha y espacio para texto) y social 9:16 con un nicho marfil. Todas las marcas de
+perfume comparten estas escenas. El blanco sigue siendo `#FFFFFF` exacto, sin IA. — `a5ef976`
+
+**El producto ya no flota.** El compositor recorta el padding transparente, apoya la base
+real del frasco en una línea de piso fija por formato y le añade sombra de contacto y
+sombra proyectada suave (Sharp, gratis). Lo cubren 4 tests nuevos con un producto
+sintético; con fondos reales de Flux **aún no se ha probado**.
+
+**Sigue abierto:** la paleta es provisional (viene del dossier, no de la web oficial);
+falta correr perfumes reales y pasar el [ADR-0012](docs/decisions/0012-fondos-perfume-identidad-unistyles.md)
+a Aceptado. Fase 2 (biblioteca de escenarios aprobados) y Fase 3 (Vision elige la escena
+clara u oscura) pendientes.
+
 ## 2026-11-11 — Lencería: la Foto Espalda deja de mostrar la mancha blanca
 
 **La mancha blanca sobre el omoplato era el top del avatar asomando.** El aislado de la
