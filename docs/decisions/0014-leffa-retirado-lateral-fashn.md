@@ -1,6 +1,6 @@
 # ADR-0014 — La Foto Lateral de lencería usa FASHN v1.6 porque fal.ai retiró Leffa
 
-- **Estado:** Propuesto
+- **Estado:** Descartado (2026-12-22): FASHN no sirve para el perfil; la Foto Lateral queda apagada por defecto
 - **Fecha:** 2026-12-21
 - **Decide:** Paula Salazar
 - **Afecta a:** Pipeline Lencería, paso `photoSide` (Foto Lateral) y selector de proveedor de la Foto Frontal; `/api/tryon/async`, `/api/tryon`
@@ -36,4 +36,8 @@ La Foto Lateral (modo Automático) usa **FASHN v1.6 maskless** (`fal-ai/fashn/tr
 
 - 2026-12-21: `GET https://api.fal.ai/v1/models?endpoint_id=fal-ai/leffa/virtual-tryon` → `{"error":{"type":"not_found","message":"Endpoint(s) not found"}}`. La búsqueda de try-on en el catálogo devuelve `fal-ai/fashn/tryon/v1.6` activo.
 - Error real del pipeline, mismo día: `fal.ai API returned 404: {"detail":"Application \"leffa\" not found"}`.
-- **Falta:** correr la Foto Lateral con FASHN sobre un bra real y verificar que sale de perfil y con la misma mujer. Hasta entonces el estado es `Propuesto`.
+- 2026-12-22, primera corrida real (bra negro `011473`): FASHN rechaza el perfil del avatar con `422 person_image: Failed to detect body pose in model image`. **FASHN no sirve para la vista lateral.**
+
+## Resultado
+
+Se aplica la alternativa "Desactivar la Foto Lateral": el paso queda `enabled: false` por defecto. Si la usuaria lo activa a mano, falla con el error de FASHN. Reabrir solo con un motor nuevo probado en perfil (`google/virtual-try-on`, `bria/fibo-edit-1.5/virtual-try-on`, sin probar).

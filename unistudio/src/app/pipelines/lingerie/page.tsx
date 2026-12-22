@@ -670,7 +670,7 @@ const STEP_DEFS: Omit<PipelineStep, "status" | "inputUrl" | "resultUrl" | "error
   // real de la banda y como cae el tirante en el hombro. Son dos fotos distintas
   // que responden preguntas distintas de compra. Va entre Frontal y Espalda, que
   // es el orden en que un catalogo recorre la prenda.
-  { id: "photoSide",       label: "Foto Lateral (perfil)",   description: "Vista de perfil a 90°: muestra el contorno de la copa, el ancho de la banda y cómo cae el tirante. Responde '¿cómo se ve de lado?', que la frontal no puede contestar.", icon: User, cost: "$0.20", enabled: true },
+  { id: "photoSide",       label: "Foto Lateral (perfil)",   description: "Vista de perfil a 90°: muestra el contorno de la copa, el ancho de la banda y cómo cae el tirante. Responde '¿cómo se ve de lado?', que la frontal no puede contestar. SIN MOTOR: fal.ai retiró Leffa y FASHN no detecta el cuerpo de perfil — apagada por defecto (ADR-0014).", icon: User, cost: "$0.20", enabled: false },
   { id: "photoBack",       label: "Foto Espalda",            description: "Misma modelo de espaldas, mostrando el broche y la banda del bra (mismo seed, misma identidad)", icon: User,      cost: "$0.075", enabled: true  },
   // FOTO DE DETALLE (diagonal). Pedido de la usuaria: en Leonisa hay tomas
   // cercanas en diagonal donde se ve la TEXTURA de la tela — el brillo del saten,
