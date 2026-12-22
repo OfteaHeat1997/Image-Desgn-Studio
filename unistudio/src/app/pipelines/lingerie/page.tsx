@@ -1074,7 +1074,10 @@ function ModelThumb({ url, alt, name }: { url: string; alt: string; name: string
 function ImageThumb({ url, label, className }: { url?: string; label: string; className?: string }) {
   const { t } = useI18n();
   const lg = t.pipelines.lingerie;
-  const [hasError, setHasError] = useState(false);
+  // Error ligado a ESA url (ver BeforeAfterSlider): una url nueva se vuelve a intentar.
+  const [errUrl, setErrUrl] = useState<string | undefined>();
+  const hasError = !!url && errUrl === url;
+  const setHasError = (v: boolean) => setErrUrl(v ? url : undefined);
 
   if (!url || hasError) {
     // Placeholder visual decente en lugar del texto 'Sin imagen' plano.
@@ -1151,8 +1154,14 @@ function BeforeAfterSlider({
   const { t } = useI18n();
   const lg = t.pipelines.lingerie;
   const [pos, setPos] = useState(50);
-  const [beforeErr, setBeforeErr] = useState(false);
-  const [afterErr, setAfterErr] = useState(false);
+  // Se guarda QUE url fallo, no un si/no: tras Rehacer llega otra url, y el
+  // error viejo la ocultaba ("Esperando paso anterior" con el paso en Done).
+  const [beforeErrUrl, setBeforeErrUrl] = useState<string | undefined>();
+  const [afterErrUrl, setAfterErrUrl] = useState<string | undefined>();
+  const beforeErr = !!before && beforeErrUrl === before;
+  const afterErr = !!after && afterErrUrl === after;
+  const setBeforeErr = (v: boolean) => setBeforeErrUrl(v ? before : undefined);
+  const setAfterErr = (v: boolean) => setAfterErrUrl(v ? after : undefined);
 
   const afterIsVideo =
     !!after && (after.includes(".mp4") || after.includes(".webm") || after.includes("video"));
@@ -1890,12 +1899,25 @@ function StepCard({ step, stepNumber, isActive, previousResultUrl, onAccept, onS
                   <figcaption className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
                     {lg.lightbox.result}
                   </figcaption>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={step.resultUrl}
-                    alt={lg.lightbox.result}
-                    className="max-h-[70vh] w-full rounded-xl object-contain ring-1 ring-[var(--border-accent)]"
-                  />
+                  {/* Los pasos de video (360 y modelo) devuelven .mp4: un <img> no lo
+                      puede dibujar y la vista previa quedaba vacia (2026-12-22). */}
+                  {isVideo ? (
+                    <video
+                      src={step.resultUrl}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="max-h-[70vh] w-full rounded-xl object-contain ring-1 ring-[var(--border-accent)]"
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={step.resultUrl}
+                      alt={lg.lightbox.result}
+                      className="max-h-[70vh] w-full rounded-xl object-contain ring-1 ring-[var(--border-accent)]"
+                    />
+                  )}
                 </figure>
               </div>
               <p className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-1.5 text-xs text-[var(--text-secondary)]">
