@@ -42,7 +42,8 @@ Sin ADRs, esa información sobrevive solo en la memoria de quien la vivió. Con 
 | [0012](0012-fondos-perfume-identidad-unistyles.md) | Fondos de perfume con identidad Unistyles: una escena y un layout por formato | Propuesto | 2026-12-21 |
 | [0013](0013-foto-oficial-antes-que-upscale.md) | Foto oficial verificada como fuente; ningún upscaler generativo toca la etiqueta | Propuesto | 2026-12-21 |
 | [0014](0014-leffa-retirado-lateral-fashn.md) | La Foto Lateral usa FASHN v1.6 porque fal.ai retiró Leffa — FASHN no detecta el cuerpo de perfil; paso apagado | Descartado | 2026-12-21 |
-| [0015](0015-foto-frontal-fashn-avatar.md) | La Foto Frontal de lencería usa FASHN v1.6 sobre el avatar de cuerpo entero | Aceptado | 2026-12-22 |
+| [0015](0015-foto-frontal-fashn-avatar.md) | La Foto Frontal de lencería usa FASHN v1.6 sobre el avatar de cuerpo entero | Reemplazado por ADR-0016 | 2026-12-22 |
+| [0016](0016-uwear-por-cola-foto-frontal.md) | La Foto Frontal vuelve a Uwear, esperando desde el navegador | Aceptado | 2026-12-22 |
 
 ## Cómo escribir uno nuevo
 

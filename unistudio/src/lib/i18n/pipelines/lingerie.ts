@@ -829,12 +829,12 @@ export const LINGERIE_PIPELINE_ES: LingeriePipelineCopy = {
   },
   tryonProviders: {
     auto: {
-      label: 'Recomendado (FASHN)',
-      hint: 'Viste el avatar de cuerpo entero con los pixeles REALES de tu prenda: conserva cierre, paneles y brillo, sin inventar. ~25 s · $0.075.',
+      label: 'Recomendado (Uwear)',
+      hint: 'Uwear con la ficha del producto: conserva cierre, paneles y brillo. Espera lo que tarde Uwear (hoy su cola puede tardar varios minutos). ~$0.20.',
     },
     fashn: {
-      label: 'FASHN — tu prenda real',
-      hint: 'Igual que Recomendado, elegido a mano. ~25 s · $0.075.',
+      label: 'FASHN — rapido (~30 s)',
+      hint: 'Viste el avatar de cuerpo entero con los pixeles reales de tu prenda. Rapido, pero pierde algo de textura. $0.075.',
     },
     uwear: {
       label: 'Uwear — rapido',
@@ -1516,12 +1516,12 @@ export const LINGERIE_PIPELINE_EN: LingeriePipelineCopy = {
   },
   tryonProviders: {
     auto: {
-      label: 'Recommended (FASHN)',
-      hint: 'Dresses the full-body avatar with the REAL pixels of your garment: it keeps the closure, panels and sheen without inventing. ~25 s · $0.075.',
+      label: 'Recommended (Uwear)',
+      hint: 'Uwear with the product sheet: it keeps the closure, panels and sheen. It waits as long as Uwear takes (today its queue can take several minutes). ~$0.20.',
     },
     fashn: {
-      label: 'FASHN — your real garment',
-      hint: 'Same as Recommended, picked by hand. ~25 s · $0.075.',
+      label: 'FASHN — fast (~30 s)',
+      hint: 'Dresses the full-body avatar with the real pixels of your garment. Fast, but loses some texture. $0.075.',
     },
     uwear: {
       label: 'Uwear — fast',

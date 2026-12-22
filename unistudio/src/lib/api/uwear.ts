@@ -341,6 +341,35 @@ export async function createUwearGeneration(params: {
  * image URL) or "Error"/timeout (throws). Generated URLs expire in ~4h, so the
  * caller should persist the result.
  */
+/**
+ * Consulta UNA vez el estado de una generacion. Para el flujo asincrono, donde
+ * el navegador repite la consulta y ninguna funcion del servidor espera.
+ */
+export async function getUwearGenerationOnce(
+  generationId: number,
+): Promise<{ done: boolean; url?: string; status: string; error?: string }> {
+  const res = await fetch(`${UWEAR_BASE_URL}/generation/${generationId}`, { headers: authHeader() });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Uwear /generation/${generationId} ${res.status}: ${txt.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as {
+    status?: string;
+    error_message?: string | null;
+    generation_results?: Array<{ url?: string }>;
+  };
+  const status = json?.status ?? 'unknown';
+  if (status === 'Done') {
+    const url = json.generation_results?.find((r) => r?.url)?.url;
+    if (!url) return { done: true, status, error: 'Uwear termino pero sin imagen.' };
+    return { done: true, status, url };
+  }
+  if (status === 'Error') {
+    return { done: true, status, error: json.error_message || 'Uwear: la generacion fallo.' };
+  }
+  return { done: false, status };
+}
+
 export async function pollUwearGeneration(
   generationId: number,
   opts: { timeoutMs?: number; intervalMs?: number } = {},

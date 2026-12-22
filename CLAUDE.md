@@ -175,7 +175,7 @@ These are non-obvious and have bitten us before — preserve them exactly:
 **Start at `docs/README.md`** — it is the Diátaxis index and routes you to the right doc.
 
 **Explanation (why it is built this way)**
-- `docs/decisions/` — **15 ADRs.** Read the relevant one BEFORE changing a provider or an architectural boundary. ADR-0004 (segmentation over generation) is the structural decision of the project
+- `docs/decisions/` — **16 ADRs.** Read the relevant one BEFORE changing a provider or an architectural boundary. ADR-0004 (segmentation over generation) is the structural decision of the project
 - `docs/architecture.md` — arc42 + C4: quality goals, constraints, container/component views, quality scenarios, and §11 risks & tech debt
 - `docs/process/README.md` — Double Diamond + DOT Framework: how decisions were researched, and which methods were deliberately rejected
 

@@ -1,6 +1,6 @@
 # ADR-0015 — La Foto Frontal de lencería usa FASHN v1.6 sobre el avatar de cuerpo entero
 
-- **Estado:** Aceptado
+- **Estado:** Reemplazado por ADR-0016
 - **Fecha:** 2026-12-22
 - **Decide:** Paula Salazar
 - **Afecta a:** Pipeline Lencería, paso `tryon` (Foto Frontal); `/api/tryon/async`. Reemplaza el default de [ADR-0005](0005-uwear-tryon-lenceria.md) (Uwear) para este paso; Uwear sigue elegible a mano.

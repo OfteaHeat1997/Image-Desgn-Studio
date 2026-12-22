@@ -260,8 +260,8 @@ const TRYON_PROVIDER_OPTIONS: { value: TryonProvider; label: string; hint: strin
   // FASHN bloquea ropa interior, Kolors e IDM-VTON inventan prendas genericas.
   // Tenerlas en la lista solo hacia perder tiempo y creditos probando caminos
   // que ya sabemos que fallan.
-  { value: "auto",     label: "Recomendado (FASHN)",  hint: "Viste el avatar de cuerpo entero con los pixeles REALES de tu prenda: conserva cierre, paneles y brillo, sin inventar. ~25 s · $0.075." },
-  { value: "fashn",    label: "FASHN — tu prenda real", hint: "Igual que Recomendado, elegido a mano." },
+  { value: "auto",     label: "Recomendado (Uwear)",  hint: "Uwear con la ficha del producto: conserva cierre, paneles y brillo. Espera lo que tarde Uwear (hoy su cola puede tardar varios minutos). ~$0.20." },
+  { value: "fashn",    label: "FASHN — rapido (~30 s)", hint: "Viste el avatar de cuerpo entero con los pixeles reales de tu prenda. Rapido, pero pierde algo de textura. $0.075." },
   { value: "uwear",    label: "Uwear — rapido",       hint: "Plataforma de moda: modelo mas realista y solo ~35 s. Usa SU propio avatar (siempre el mismo), no la modelo IA del paso anterior. ~$0.20." },
   // Leffa salio de la lista el 2026-12-21: fal.ai retiro el endpoint
   // (fal-ai/leffa/virtual-tryon → 404). Ver ADR-0014.
@@ -2600,6 +2600,44 @@ async function tryOnLeffaAsync(
  * pasos siguientes morian con "Falta la modelo IA" pidiendo algo que su proveedor
  * ni siquiera usa.
  */
+/**
+ * Uwear por cola: el servidor encola y el NAVEGADOR consulta. El 2026-12-22 la
+ * cola de Qwen en Uwear tardaba 20-40 min por foto y /api/tryon (tope 300s de
+ * Vercel) cortaba antes de que Uwear entregara. Aca se espera lo que haga falta.
+ */
+async function tryOnUwearAsync(
+  body: Record<string, unknown>,
+  abortSignal?: AbortSignal,
+): Promise<{ resultUrl: string; cost: number; usedProvider: string }> {
+  const submitRes = await fetch("/api/tryon/uwear-async", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: abortSignal,
+    body: JSON.stringify(body),
+  });
+  const submitJson = await submitRes.json();
+  if (!submitJson.success) throw new Error(submitJson.error || "No se pudo encolar el try-on en Uwear.");
+  const id = submitJson.data.generationId as number;
+  // Cada 6 s, hasta 45 min.
+  for (let attempt = 0; attempt < 450; attempt++) {
+    if (abortSignal?.aborted) throw new DOMException("Aborted", "AbortError");
+    await new Promise((r) => setTimeout(r, 6000));
+    let pollJson: { success?: boolean; error?: string; data?: { done?: boolean; url?: string; cost?: number } };
+    try {
+      const pollRes = await fetch(`/api/tryon/uwear-async?id=${id}`, { signal: abortSignal });
+      pollJson = await pollRes.json();
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") throw e;
+      continue; // un fallo de red puntual no corta la espera
+    }
+    if (!pollJson.success) throw new Error(pollJson.error || `Uwear fallo (generacion ${id}).`);
+    if (pollJson.data?.done && pollJson.data.url) {
+      return { resultUrl: pollJson.data.url, cost: pollJson.data.cost ?? 0.2, usedProvider: "uwear" };
+    }
+  }
+  throw new Error(`Uwear tardo mas de 45 min (generacion ${id}). Cuando termine aparece en platform.uwear.ai → Results.`);
+}
+
 /** Avatar de sistema de Uwear (21663, "Adult Woman - Latina"), vista frontal de
  *  cuerpo entero. Publico en el CDN de Uwear. Es la misma mujer de las fotos
  *  de Uwear y de la Foto Espalda. */
@@ -3290,7 +3328,22 @@ async function runStep(
     // frente, paneles de malla, saten — en 24 s, medido en produccion.
     // Con la foto de medio cuerpo (upper_body_front) FASHN responde
     // "Failed to detect body pose": tiene que ser la de cuerpo entero.
-    if (!providerOverride || providerOverride === "auto" || providerOverride === "fashn") {
+    // RECOMENDADO = UWEAR POR COLA (pedido de la usuaria, 2026-12-22): es el que
+    // da el producto real con la ficha. El navegador espera lo que tarde Uwear.
+    if (!providerOverride || providerOverride === "auto" || providerOverride === "uwear") {
+      return await tryOnUwearAsync(
+        {
+          garmentImage: inputUrl,
+          garmentBackUrl: backGarmentUrl,
+          category,
+          garmentType: garmentTypeForApi,
+          garmentDescription,
+          scenePrompt: artDir.scenePrompt,
+        },
+        abortSignal,
+      );
+    }
+    if (providerOverride === "fashn") {
       return await tryOnLeffaAsync(
         AVATAR_FULL_BODY_FRONT_URL,
         inputUrl,
@@ -3367,8 +3420,6 @@ async function runStep(
         // literalmente su foto de catalogo original, que ademas es material con
         // copyright que no puede publicar.
         garmentImage: inputUrl,
-        // Foto real de espalda del MISMO REF → Uwear genera desde frente+espalda.
-        garmentBackUrl: providerOverride === "uwear" ? backGarmentUrl : undefined,
         category,
         garmentType: garmentTypeForApi,
         // P1-1: respetar providerOverride si existe; sino default del flow.
