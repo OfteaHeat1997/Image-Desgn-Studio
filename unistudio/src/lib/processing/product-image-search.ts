@@ -67,6 +67,13 @@ export interface ProductImageSearchResult {
   /** Cuántas imágenes se encontraron antes de verificar (diagnóstico). */
   found: number;
   rejected: number;
+  /**
+   * Por qué se descartó cada candidata (dominio + nota del verificador).
+   * Sin esto la UI sólo decía "0 resultados" y no se sabía si la búsqueda
+   * falló o si el verificador rechazó una edición distinta (caso medido
+   * 2026-12-22: Vibranza, 6 páginas, 2 fotos, 2 rechazadas).
+   */
+  rejectedNotes: { domain: string; note: string }[];
   cost: number;
 }
 
@@ -460,16 +467,22 @@ export async function searchOfficialProductImage(
     .slice(0, MAX_CANDIDATES_TO_VERIFY);
 
   if (downloaded.length === 0) {
-    return { identified: search.identified, candidates: [], pages: search.pages.map((p) => p.url), found: unique.length, rejected: 0, cost };
+    return { identified: search.identified, candidates: [], pages: search.pages.map((p) => p.url), found: unique.length, rejected: 0, rejectedNotes: [], cost };
   }
 
   const { verdicts, cost: verifyCost } = await verifyCandidates(originalBuffer, downloaded);
   cost += verifyCost;
 
   const accepted: VerifiedProductImage[] = [];
+  const rejectedNotes: { domain: string; note: string }[] = [];
+  const domainOf = (c: DownloadedCandidate) => new URL(c.pageUrl ?? c.sourceUrl).hostname.replace(/^www\./, '');
   for (const v of verdicts) {
     const c = downloaded[v.index];
-    if (!c || !v.same || (v.confidence !== 'high' && v.confidence !== 'medium')) continue;
+    if (!c) continue;
+    if (!v.same || (v.confidence !== 'high' && v.confidence !== 'medium')) {
+      rejectedNotes.push({ domain: domainOf(c), note: v.note });
+      continue;
+    }
     const png = await sharp(c.buffer).png().toBuffer();
     const blobUrl = await uploadToBlob(png, 'image/png', 'official-product.png');
     if (!blobUrl) continue; // sin Blob no podemos devolver una URL estable
@@ -477,7 +490,7 @@ export async function searchOfficialProductImage(
       url: blobUrl,
       sourceUrl: c.sourceUrl,
       pageUrl: c.pageUrl,
-      domain: new URL(c.pageUrl ?? c.sourceUrl).hostname.replace(/^www\./, ''),
+      domain: domainOf(c),
       width: c.width,
       height: c.height,
       confidence: v.confidence,
@@ -492,6 +505,7 @@ export async function searchOfficialProductImage(
     pages: search.pages.map((p) => p.url),
     found: downloaded.length,
     rejected: downloaded.length - accepted.length,
+    rejectedNotes,
     cost,
   };
 }

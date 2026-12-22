@@ -168,6 +168,10 @@ interface Job {
   officialSearch?: {
     status: "running" | "done" | "error";
     candidates?: VerifiedProductImage[];
+    /** Por qué el verificador descartó cada foto encontrada. */
+    rejectedNotes?: { domain: string; note: string }[];
+    /** Páginas del producto que encontró (para mostrar que sí buscó). */
+    pagesFound?: number;
     error?: string;
     cost?: number;
   };
@@ -956,7 +960,15 @@ export default function StaticProductPipelinePage() {
       const d = await safeJson(res);
       if (!d.success) throw new Error(d.error || sp.official.failed);
       const candidates = (d.data?.candidates ?? []) as VerifiedProductImage[];
-      updateJob(job.id, { officialSearch: { status: "done", candidates, cost: d.cost ?? 0 } });
+      updateJob(job.id, {
+        officialSearch: {
+          status: "done",
+          candidates,
+          rejectedNotes: d.data?.rejectedNotes ?? [],
+          pagesFound: Array.isArray(d.data?.pages) ? d.data.pages.length : 0,
+          cost: d.cost ?? 0,
+        },
+      });
       if (candidates.length === 0) toast.info(sp.official.noneFound);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -2033,6 +2045,16 @@ export default function StaticProductPipelinePage() {
                         </div>
                         {job.officialSearch?.status === "error" && (
                           <p className="mt-1 text-[10px] text-red-400">{job.officialSearch.error}</p>
+                        )}
+                        {job.officialSearch?.status === "done" && (job.officialSearch.candidates?.length ?? 0) === 0 && (
+                          <div className="mt-2 space-y-1 text-[11px] leading-snug text-gray-400">
+                            <p>{sp.official.noneSummary(job.officialSearch.pagesFound ?? 0, job.officialSearch.rejectedNotes?.length ?? 0)}</p>
+                            {(job.officialSearch.rejectedNotes ?? []).map((r, i) => (
+                              <p key={i} className="text-gray-500">
+                                <span className="text-gray-300">{r.domain}:</span> {r.note}
+                              </p>
+                            ))}
+                          </div>
                         )}
                         {job.officialSearch?.candidates && job.officialSearch.candidates.length > 0 && (
                           <div className="mt-2 grid grid-cols-3 gap-2">

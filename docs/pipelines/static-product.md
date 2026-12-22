@@ -47,11 +47,20 @@ Sin probar en el navegador: la extensión de Chrome no estaba conectada.
 
 **Cuándo usarla:** cuando la foto de la vendedora es chica o la etiqueta no se lee. Ningún upscaler recupera letras que no están en los píxeles; los generativos (Clarity, SUPIR) las inventan.
 
-**Cómo:** en la tarjeta del producto, botón **Buscar** (sección 🔎 Foto oficial).
+**Cómo:** en la tarjeta del producto, botón **Buscar** (sección Foto oficial).
 1. `/api/product-image-search` sube la foto y busca la ficha con Claude Opus 5.5 + búsqueda web, usando como pistas lo que Vision leyó en la etiqueta (`marca_legible`, `nombre_producto`, `texto_etiqueta`).
 2. El código extrae las imágenes de cada ficha (`og:image`, JSON-LD) y descarta las de menos de 500 px.
 3. Claude Vision compara cada candidata con la original. Solo pasan las de **la misma edición del envase**: mismo logo, frasco y tapa, foto derecha y sin textos encima.
 4. Se muestran las candidatas con dominio, tamaño y una nota. **"Usar esta foto"** reemplaza la foto fuente y deja el producto listo para **Procesar** de nuevo.
+
+5. Si ninguna pasa, la tarjeta dice cuántas páginas encontró y **por qué** rechazó cada foto (`rejectedNotes`).
+
+**Prueba del 2026-12-22 (Vibranza Addiction, foto de 204 px):**
+- Encontró 6 páginas del producto (Belcorp MX y CO, Amazon MX y US, Mercado Libre, Fragrantica).
+- Solo 2 fotos de al menos 500 px, ambas de Belcorp.
+- El verificador rechazó las 2 por la razón correcta: frasco inclinado y logo rediseñado «ÉSIKA» en mayúsculas, distinto del «ésika» de la referencia. Era el caso pendiente: ✅.
+- Resultado: 0 candidatas, $0.51–0.56 por búsqueda, unos 40 s.
+- Limitación: de Amazon y Mercado Libre no salió ninguna imagen. Sus fichas no la exponen en `og:image`/JSON-LD de forma utilizable, o bloquean la descarga. SIN VERIFICAR cuál de las dos.
 
 **Costo:** $0.20–0.65 por búsqueda, unos 50 s. Las fotos oficiales son del fabricante: confirmar que la tienda puede usarlas.
 

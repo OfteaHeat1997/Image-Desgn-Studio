@@ -160,6 +160,7 @@ export interface StaticProductPipelineCopy {
     use: string;
     failed: string;
     noneFound: string;
+    noneSummary: (pages: number, rejected: number) => string;
     replaced: (domain: string) => string;
     loadFailed: (msg: string) => string;
   };
@@ -358,6 +359,10 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
     use: 'Usar esta foto',
     failed: 'No se pudo buscar la foto oficial',
     noneFound: 'No se encontró una foto oficial verificada de este producto.',
+    noneSummary: (pages, rejected) =>
+      rejected > 0
+        ? `Encontró ${pages} páginas del producto y ${rejected} fotos grandes, pero ninguna es la misma edición:`
+        : `Encontró ${pages} páginas del producto, pero ninguna foto de al menos 500 px.`,
     replaced: (domain) => `Foto reemplazada por la oficial de ${domain}. Pulsa Procesar.`,
     loadFailed: (msg) => `No se pudo cargar la foto: ${msg}`,
   },
@@ -687,6 +692,10 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
     use: 'Use this photo',
     failed: 'Could not search for the official photo',
     noneFound: 'No verified official photo was found for this product.',
+    noneSummary: (pages, rejected) =>
+      rejected > 0
+        ? `Found ${pages} product pages and ${rejected} large photos, but none is the same edition:`
+        : `Found ${pages} product pages, but no photo of at least 500 px.`,
     replaced: (domain) => `Photo replaced with the official one from ${domain}. Press Process.`,
     loadFailed: (msg) => `Could not load the photo: ${msg}`,
   },

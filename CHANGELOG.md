@@ -35,6 +35,10 @@ con Vibranza: apoyado en los 3 formatos y el logo nítido. Costo: 3 × $0.003.
 con tarjetas de color, los extras son interruptores con el precio a la derecha. Sin probar
 aún en el navegador.
 
+**Foto oficial: probada con crédito.** Para Vibranza encontró 6 páginas, pero rechazó
+las 2 fotos grandes por el logo rediseñado «ÉSIKA» (correcto). Ahora la tarjeta explica
+por qué no hubo resultados. De Amazon y Mercado Libre no sale ninguna imagen (pendiente).
+
 ## 2026-12-21 — Lencería: casi todos los pasos fallaban (solo funcionaba el Paso 1)
 
 **Timeout de 60 s** (`bfa43ea`). Un glob general de `vercel.json` (`src/app/api/**/*.ts` → 60 s)
