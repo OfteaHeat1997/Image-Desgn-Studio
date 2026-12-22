@@ -7,6 +7,8 @@ import {
   getJewelryConfig,
   modelPromptFor,
   audienceToGender,
+  genderizePrompt,
+  modelClothingFor,
   NO_JEWELRY_ON_MODEL,
 } from '@/lib/pipelines/jewelry';
 
@@ -28,5 +30,18 @@ describe('modelPromptFor', () => {
     expect(audienceToGender('hombre')).toBe('male');
     expect(audienceToGender('mujer')).toBe('female');
     expect(audienceToGender(undefined)).toBe('female');
+  });
+
+  it('la dirección vieja de Vision ("woman") se adapta a una pieza de hombre', () => {
+    const p = genderizePrompt('the chain rests on her collarbone, the woman looks at camera', 'hombre');
+    expect(p).not.toMatch(/woman|\bher\b/i);
+    expect(genderizePrompt('the woman', 'mujer')).toBe('the woman');
+  });
+
+  it('la ropa pide a la persona sin joyas, y camisa para hombre', () => {
+    expect(modelClothingFor('hombre')).toMatch(/shirt/);
+    for (const g of ['hombre', 'mujer', undefined] as const) {
+      expect(modelClothingFor(g)).toMatch(/no earrings, no necklace, no bracelets/);
+    }
   });
 });

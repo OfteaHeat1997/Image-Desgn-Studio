@@ -79,10 +79,23 @@ async function urlToBase64(url: string): Promise<{ data: string; mimeType: strin
   }
 }
 
+/**
+ * Extra para la joya puesta en una persona. Medido 2026-12-22: una cadena curb
+ * GRUESA salió como cadenita fina, con aretes y dos pulseras que la modelo traía
+ * de fábrica, y la comparación decía "misma joya" porque solo miraba el tipo.
+ * La clienta vende UNA pieza: cualquier otra joya en la persona es un error.
+ */
+const JEWELRY_ON_MODEL_EXTRA = `
+ADEMÁS, el OUTPUT es la joya puesta en una persona. Marcá same=false si:
+- la persona lleva CUALQUIER otra joya que no es el producto (aretes, pulseras, anillos, reloj, una segunda cadena). Listala en changes.
+- el GROSOR del eslabón o del cuerpo de la pieza cambió (ej "cadena gruesa -> cadena fina"), comparando el eslabón contra el tamaño del cuello/mano.
+- aparece un dije, colgante o piedra que el INPUT no tiene, o falta uno que sí tiene.`;
+
 export async function checkProductIdentity(
   inputUrl: string,
   outputUrl: string,
   category: ProductCategory,
+  options: { onModel?: boolean } = {},
 ): Promise<IdentityCheckResult | null> {
   if (!ANTHROPIC_API_KEY) return null;
 
@@ -117,7 +130,12 @@ export async function checkProductIdentity(
                 type: 'image',
                 source: { type: 'base64', media_type: outputImg.mimeType, data: outputImg.data },
               },
-              { type: 'text', text: COMPARE_PROMPTS[category] },
+              {
+                type: 'text',
+                text:
+                  COMPARE_PROMPTS[category] +
+                  (category === 'jewelry' && options.onModel ? JEWELRY_ON_MODEL_EXTRA : ''),
+              },
             ],
           },
         ],

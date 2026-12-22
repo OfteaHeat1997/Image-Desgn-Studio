@@ -73,7 +73,9 @@ function buildModelPrompt(options: ModelCreateOptions): string {
   // Use "professional e-commerce model" framing to avoid content filters
   const genderWord = options.gender === 'female' ? 'woman' : options.gender === 'male' ? 'man' : 'person';
   parts.push(`Professional e-commerce catalog photo of a ${genderWord}`);
-  parts.push(`in her ${options.ageRange.replace('-', 's to ')}s`);
+  // "her" estaba fijo: a un hombre le pedía "in her 20s".
+  const possessive = options.gender === 'male' ? 'his' : options.gender === 'female' ? 'her' : 'their';
+  parts.push(`in ${possessive} ${options.ageRange.replace('-', 's to ')}s`);
 
   if (options.ethnicity) {
     parts.push(`${options.ethnicity} ethnicity`);

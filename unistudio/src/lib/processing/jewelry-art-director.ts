@@ -339,3 +339,60 @@ export async function findMacroRegion(
     return null;
   }
 }
+
+/**
+ * ¿Para quién es la pieza? Se pregunta EN EL PASO "En modelo" cuando la ficha no
+ * lo trae. Medido 2026-12-22: el campo `publico` se agregó a la ficha, pero los
+ * trabajos analizados antes no lo tenían y al rehacer el paso la cadena curb de
+ * hombre volvió a salir en una mujer. La decisión no puede depender de que la
+ * ficha sea nueva.
+ */
+export async function findJewelryAudience(
+  imageUrl: string,
+): Promise<'hombre' | 'mujer' | 'unisex' | null> {
+  const key = process.env.ANTHROPIC_API_KEY?.trim();
+  if (!key) return null;
+  const img = await imageToBase64(imageUrl);
+  if (!img) return null;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: CLAUDE_SONNET,
+        max_tokens: 60,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } },
+              {
+                type: 'text',
+                text:
+                  '¿Para quién está diseñada esta joya, según su estilo? ' +
+                  'Cadenas gruesas tipo curb/cubana/franco/figaro gruesa, esclavas anchas, anillos tipo sello, ' +
+                  'placas y dijes grandes de estilo urbano → "hombre". Piezas delicadas, cadenas finas, ' +
+                  'corazones, perlas, aretes colgantes, flores → "mujer". Solo si de verdad no se puede ' +
+                  'decidir → "unisex". Respondé SOLO una palabra: hombre, mujer o unisex.',
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const word = String(data?.content?.[0]?.text ?? '').toLowerCase();
+    if (word.includes('hombre')) return 'hombre';
+    if (word.includes('mujer')) return 'mujer';
+    if (word.includes('unisex')) return 'unisex';
+    return null;
+  } catch (err) {
+    console.warn('[art-director] findJewelryAudience falló:', err);
+    return null;
+  }
+}

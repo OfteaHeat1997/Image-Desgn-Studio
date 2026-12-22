@@ -16,6 +16,13 @@ modelo traía cadenita, aretes y pulsera, y Kontext conservaba las suyas. Kontex
 el que pone la joya, así que el chequeo de identidad puede seguir marcando cambios: sin probar
 todavía en producción con fotos reales.
 
+**Segunda vuelta (mismo día).** Al rehacer el paso sobre un trabajo viejo salió otra vez una
+mujer con aretes, pulseras y una cadenita fina, y el chequeo dijo "Listo". Ahora: si la ficha
+no trae `publico`, el paso le pregunta a Vision en el momento; el "sin joyas" va en la ropa
+(mitad del prompt) y no al final; la dirección vieja de Vision se adapta al género; el chequeo
+de identidad en modelo marca joyas de más y cambios de grosor; `model-create` ya no dice
+"in her" a un hombre.
+
 ## 2026-12-22 — Lencería: la Foto Frontal espera a Uwear
 
 **Causas medidas.** Uwear sin créditos y después con la cola de Qwen tardando 20-40 min por

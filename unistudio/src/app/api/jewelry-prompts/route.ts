@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   directJewelryPrompts,
   findMacroRegion,
+  findJewelryAudience,
   ART_DIRECTOR_COST,
 } from '@/lib/processing/jewelry-art-director';
 import { saveJob } from '@/lib/db/persist';
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
       imageUrl?: string;
       features?: unknown;
       /** 'macro-region' pide solo el rectangulo a acercar, sobre la pieza aislada. */
-      mode?: 'prompts' | 'macro-region';
+      mode?: 'prompts' | 'macro-region' | 'audience';
     };
 
     if (!imageUrl || typeof imageUrl !== 'string') {
@@ -29,6 +30,17 @@ export async function POST(request: NextRequest) {
         { success: false, error: 'Missing required field "imageUrl".' },
         { status: 400 },
       );
+    }
+
+    if (mode === 'audience') {
+      const publico = await findJewelryAudience(imageUrl);
+      if (!publico) {
+        return NextResponse.json(
+          { success: false, error: 'No se pudo decidir para quién es la pieza.' },
+          { status: 502 },
+        );
+      }
+      return NextResponse.json({ success: true, data: { publico }, cost: ART_DIRECTOR_COST });
     }
 
     if (mode === 'macro-region') {

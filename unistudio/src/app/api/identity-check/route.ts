@@ -19,6 +19,8 @@ export async function POST(request: NextRequest) {
       inputUrl?: string;
       outputUrl?: string;
       category?: string;
+      /** La salida es la pieza puesta en una persona: revisa joyas de más y grosor. */
+      onModel?: boolean;
     };
 
     if (!body.inputUrl || !body.outputUrl) {
@@ -39,7 +41,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await checkProductIdentity(body.inputUrl, body.outputUrl, category);
+    const result = await checkProductIdentity(body.inputUrl, body.outputUrl, category, {
+      onModel: body.onModel === true,
+    });
 
     if (!result) {
       return NextResponse.json(

@@ -62,6 +62,8 @@ import {
   SUB_TYPE_LABELS,
   withJewelryPreserve,
   modelPromptFor,
+  genderizePrompt,
+  modelClothingFor,
   audienceToGender,
   type JewelrySubType,
 } from "@/lib/pipelines/jewelry";
@@ -1342,7 +1344,7 @@ export default function JewelryPipelinePage() {
       void fetch("/api/identity-check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inputUrl, outputUrl, category: "jewelry" }),
+        body: JSON.stringify({ inputUrl, outputUrl, category: "jewelry", onModel }),
       })
         .then((r) => r.json())
         .then((d) => {
@@ -1639,7 +1641,30 @@ export default function JewelryPipelinePage() {
             // La persona sigue al PUBLICO de la pieza (Vision). Antes era
             // siempre una mujer: una cadena curb de hombre salia en una modelo.
             // Y nunca lleva joyas propias — ver NO_JEWELRY_ON_MODEL.
-            const publico = job.features?.publico;
+            // Si la ficha no lo trae (trabajos analizados antes del 2026-12-22),
+            // se le pregunta a Vision AHORA. Rehacer el paso sobre un trabajo
+            // viejo volvia a sacar a una mujer con una cadena de hombre.
+            let publico = job.features?.publico;
+            if (!publico) {
+              try {
+                const ar = await fetch("/api/jewelry-prompts", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ imageUrl: jewelryUrl, mode: "audience" }),
+                  signal,
+                });
+                const ad = await ar.json();
+                if (ad?.success && ad.data?.publico) {
+                  publico = ad.data.publico;
+                  const cur = jobsRef.current.find((j) => j.id === jobId);
+                  if (cur?.features) {
+                    patchJob(jobId, { features: { ...cur.features, publico } });
+                  }
+                }
+              } catch {
+                /* sin respuesta queda como antes (mujer) */
+              }
+            }
             const modelPrompt = modelPromptFor(
               key === "scale"
                 ? "elegant woman hand holding the piece between thumb and fingers, hand at natural scale, plain neutral background, soft studio light, commercial jewelry scale reference photography, sharp focus"
@@ -1661,6 +1686,7 @@ export default function JewelryPipelinePage() {
                 // era la causa real de "en la modelo no funciona".
                 pose: "standing",
                 expression: "natural",
+                clothing: modelClothingFor(publico),
                 customDetails: modelPrompt,
               }),
               signal,
@@ -1689,7 +1715,11 @@ export default function JewelryPipelinePage() {
                 // model-create, o sea describiendo a la modelo en vez de dirigir
                 // la colocacion: la direccion se perdia.
                 placementDirection:
-                  key === "scale" ? SCALE_DIRECTION : job.prompts?.model,
+                  key === "scale"
+                    ? SCALE_DIRECTION
+                    : job.prompts?.model
+                      ? genderizePrompt(job.prompts.model, publico)
+                      : undefined,
                 negative: job.prompts?.negative,
               }),
               signal,
@@ -1794,7 +1824,7 @@ export default function JewelryPipelinePage() {
       }
       return false;
     },
-    [humanizeError, jt.messages, patchStep, runIdentityCheck],
+    [humanizeError, jt.messages, patchJob, patchStep, runIdentityCheck],
   );
 
   const saveToGallery = useCallback(async (job: Job) => {
