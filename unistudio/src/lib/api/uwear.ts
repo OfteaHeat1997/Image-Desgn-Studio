@@ -52,6 +52,9 @@ export const UWEAR_MODEL_SLUGS = {
   geminiFlash: 'nano-banana-2',
   seedream: 'seedream-v4-5',
   qwenIntimate: 'qwen-rapid-aio-v23',
+  // Seedream 5.5 edit: el que Uwear marca con lingerieRank 1 en GET /models
+  // (2026-12-22). Medido: bra 011473 fiel en 47 s, cuando Qwen tardaba ~20 min.
+  seedream55: 'seedream-v5-5-edit',
 } as const;
 
 /**

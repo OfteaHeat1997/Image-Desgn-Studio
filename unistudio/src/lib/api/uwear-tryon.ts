@@ -58,7 +58,7 @@ export async function startUwearTryOn({
   modelSlug: modelSlugParam,
 }: StartUwearTryOnParams): Promise<number> {
   const modelSlug =
-    modelSlugParam?.trim() || process.env.UWEAR_MODEL_SLUG?.trim() || UWEAR_MODEL_SLUGS.qwenIntimate;
+    modelSlugParam?.trim() || process.env.UWEAR_MODEL_SLUG?.trim() || UWEAR_MODEL_SLUGS.seedream55;
   const isQwen = modelSlug.startsWith('qwen');
   const noun = GARMENT_NOUN[(garmentType ?? '').toLowerCase()] ?? 'garment';
 
@@ -89,6 +89,9 @@ export async function startUwearTryOn({
   const prompt =
     `Photorealistic e-commerce catalog photo of a female model wearing the ${noun}, ` +
     `standing front view, clean white studio background, soft even studio lighting, sharp focus. ` +
+    // Qwen encuadra solo de cintura para arriba; Seedream 5.5 devolvio cuerpo
+    // entero con el short del avatar (2026-12-22). Se le pide el mismo encuadre.
+    (isQwen ? '' : 'Waist-up framing: from just above the head down to the navel, the garment large and centered. ') +
     `Keep the ${noun} exactly as provided — same closure, straps, band, cups and construction; do not redesign it. ` +
     // Fidelidad de tela/brillo: preservar el acabado glossy del satén (no mate).
     `Preserve the EXACT fabric finish and sheen: if the ${noun} is glossy/satin/shiny, keep its ` +
