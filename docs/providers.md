@@ -26,7 +26,7 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 | Paso | Proveedor real hoy | Costo | Estado |
 |---|---|---|---|
 | 1. Aislar producto | Photoroom ghost (`auto`) → Grounded SAM → rembg | $0.10 / $0.01 / $0 | ✅ funciona, pero **avisa mal** (ver §5.1) |
-| 2. Foto frontal (try-on) | **Uwear** (default) → SeedDream → Kolors | ~$0.20 / $0.03 / $0.02 | ⚠️ Uwear no terminó en 270 s (2026-12-21, ver §3.9) |
+| 2. Foto frontal (try-on) | **Uwear** (Qwen Intimate, ventana 75 s → SeedDream 4.5 **dentro de Uwear**) → SeedDream fal → Kolors | ~$0.20 / $0.03 / $0.02 | ⚠️ Qwen de Uwear atascado (2026-12-22, ver §3.9). Respaldo dentro de Uwear SIN VERIFICAR |
 | 3. Foto lateral | **FASHN v1.6** maskless (`segmentation_free: true`) sobre el perfil del avatar — antes Leffa, **retirado por fal.ai** (404, 2026-12-21, [ADR-0014](decisions/0014-leffa-retirado-lateral-fashn.md)) | $0.075 | ❌ **DESCARTADO** 2026-12-22: FASHN responde `Failed to detect body pose` con el perfil. Paso apagado por defecto |
 | 4. Foto espalda | **FASHN v1.6** maskless (`segmentation_free: true`) | $0.075 | ⚠️ da resultado, con defecto conocido (ver §5.2) |
 | 5. Detalle macro | Uwear + `macro-crop` (Sharp, sin IA) | ~$0.20 + $0 | ✅ |
@@ -237,6 +237,8 @@ Reporte: solo el Paso 1 funcionaba. Tres causas distintas, medidas el mismo día
 | (después del arreglo) `Uwear: la generación no completó dentro del tiempo límite.` | Uwear no entregó en 270 s. En `auto` eso dejaba al respaldo SeedDream sin tiempo antes de los 300 s | Misma llamada, 274 s | Mitigado: en `auto` Uwear espera como máximo 170 s y cae a SeedDream → Kolors. **SIN VERIFICAR** por qué Uwear está lento |
 | `fal.ai API returned 404: Application "leffa" not found` | fal.ai **retiró** `fal-ai/leffa/virtual-tryon` | `api.fal.ai/v1/models?endpoint_id=fal-ai/leffa/virtual-tryon` → `Endpoint(s) not found`. En el catálogo siguen `fal-ai/fashn/tryon/v1.6`; Kolors (`fal-ai/kling/v1-5/kolors-virtual-try-on`) figura **deprecated** | Foto Lateral → FASHN v1.6 maskless ([ADR-0014](decisions/0014-leffa-retirado-lateral-fashn.md)). **DESCARTADO** 2026-12-22: `422 Failed to detect body pose in model image` con el perfil del avatar. Paso apagado por defecto. Leffa fuera del selector |
 | Video modelo: `content_policy_violation` (`categories: ["sexual"]`) | El checker de fal marca el prompt, el negative prompt **y la imagen** de la modelo en lencería | Error devuelto por fal al pipeline | Decisión de la usuaria: quitar "lingerie" del prompt (ahora: "wearing the outfit shown in the photo"). **HIPÓTESIS**: puede seguir fallando porque la imagen también se marca |
+
+**Actualización 2026-12-22 — el cuello es Qwen Intimate dentro de Uwear.** `GET /api/uwear-check` (ahora lista `GET /generations` de Uwear) mostró: generaciones `qwen-rapid-aio-v23` en `Created`/`Queued` más de 10 min, una esperó 4 min solo para entrar a la cola (`queued_at` → `submitted_at`), y la del 2026-12-21 terminó en `Error: Generation provider could not complete the request` a los 24 min (crédito devuelto). Las de `uwear-backdrop` terminaban en ~10 s: la cuenta y la llave están bien. **Cambio:** Qwen tiene ventana de 75 s; si no entrega, la misma prenda (mismo clothing item, avatar y ficha) se genera con `seedream-v4-5` **dentro de Uwear**. El badge dice `Uwear · SeedDream` en ese caso. **SIN VERIFICAR** que SeedDream 4.5 de Uwear no esté atascado también.
 
 ## 4. Precios verificados (2026-08-14)
 
