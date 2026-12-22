@@ -26,7 +26,7 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 | Paso | Proveedor real hoy | Costo | Estado |
 |---|---|---|---|
 | 1. Aislar producto | Photoroom ghost (`auto`) → Grounded SAM → rembg | $0.10 / $0.01 / $0 | ✅ funciona, pero **avisa mal** (ver §5.1) |
-| 2. Foto frontal (try-on) | **Uwear** (default) → SeedDream → Kolors | ~$0.20 / $0.03 / $0.02 | ⚠️ Uwear no terminó en 270 s (2026-12-21, ver §3.9) |
+| 2. Foto frontal (try-on) | **Uwear** (Qwen Intimate) → SeedDream → Kolors | ~$0.20 / $0.03 / $0.02 | ✅ tras recargar créditos de Uwear (2026-12-22, ver §3.9) |
 | 3. Foto lateral | **FASHN v1.6** maskless (`segmentation_free: true`) sobre el perfil del avatar — antes Leffa, **retirado por fal.ai** (404, 2026-12-21, [ADR-0014](decisions/0014-leffa-retirado-lateral-fashn.md)) | $0.075 | ❌ **DESCARTADO** 2026-12-22: FASHN responde `Failed to detect body pose` con el perfil. Paso apagado por defecto |
 | 4. Foto espalda | **FASHN v1.6** maskless (`segmentation_free: true`) | $0.075 | ⚠️ da resultado, con defecto conocido (ver §5.2) |
 | 5. Detalle macro | Uwear + `macro-crop` (Sharp, sin IA) | ~$0.20 + $0 | ✅ |
@@ -234,9 +234,15 @@ Reporte: solo el Paso 1 funcionaba. Tres causas distintas, medidas el mismo día
 | Síntoma en pantalla | Causa | Cómo se midió | Estado |
 |---|---|---|---|
 | `Unexpected token 'A', "An error o"... is not valid JSON` | El glob `src/app/api/**/*.ts` → 60 s de `vercel.json` le ganaba al override de 300 s de `/api/tryon` | `POST /api/tryon` (Uwear forzado) en producción → `504 FUNCTION_INVOCATION_TIMEOUT` a los **62 s** | **PROBADO y arreglado** (`bfa43ea`): sin el glob, la misma llamada corrió 274 s y devolvió JSON |
-| (después del arreglo) `Uwear: la generación no completó dentro del tiempo límite.` | Uwear no entregó en 270 s. En `auto` eso dejaba al respaldo SeedDream sin tiempo antes de los 300 s | Misma llamada, 274 s | Mitigado: en `auto` Uwear espera como máximo 170 s y cae a SeedDream → Kolors. **SIN VERIFICAR** por qué Uwear está lento |
+| (después del arreglo) `Uwear: la generación no completó dentro del tiempo límite.` | **Cuenta de Uwear sin créditos** (confirmado 2026-12-22). En `auto` eso además dejaba al respaldo SeedDream sin tiempo antes de los 300 s | Misma llamada, 274 s | Créditos recargados. En `auto` Uwear espera como máximo 170 s y cae a SeedDream → Kolors |
 | `fal.ai API returned 404: Application "leffa" not found` | fal.ai **retiró** `fal-ai/leffa/virtual-tryon` | `api.fal.ai/v1/models?endpoint_id=fal-ai/leffa/virtual-tryon` → `Endpoint(s) not found`. En el catálogo siguen `fal-ai/fashn/tryon/v1.6`; Kolors (`fal-ai/kling/v1-5/kolors-virtual-try-on`) figura **deprecated** | Foto Lateral → FASHN v1.6 maskless ([ADR-0014](decisions/0014-leffa-retirado-lateral-fashn.md)). **DESCARTADO** 2026-12-22: `422 Failed to detect body pose in model image` con el perfil del avatar. Paso apagado por defecto. Leffa fuera del selector |
 | Video modelo: `content_policy_violation` (`categories: ["sexual"]`) | El checker de fal marca el prompt, el negative prompt **y la imagen** de la modelo en lencería | Error devuelto por fal al pipeline | Decisión de la usuaria: quitar "lingerie" del prompt (ahora: "wearing the outfit shown in the photo"). **HIPÓTESIS**: puede seguir fallando porque la imagen también se marca |
+
+**Actualización 2026-12-22 — la causa era la cuenta de Uwear sin créditos.** `GET /api/uwear-check` (ahora lista `GET /generations` de Uwear) mostró generaciones `qwen-rapid-aio-v23` en `Created`/`Queued` más de 10 min y una en `Error: Generation provider could not complete the request` a los 24 min. La usuaria confirmó que la cuenta **no tenía créditos** y los recargó. Uwear **no devuelve error** en ese caso: acepta la generación y la deja sin arrancar, así que desde UniStudio se ve igual que un servicio lento.
+
+Probado y **DESCARTADO** el mismo día: usar `seedream-v4-5` dentro de Uwear como respaldo de Qwen → `400 Model 'seedream-v4-5' is not active` (commit `5ad35c4`, revertido).
+
+**Diagnóstico rápido para la próxima vez:** si la Foto Frontal tarda más de 2 min y termina en SeedDream, abrir `https://unistudio.vercel.app/api/uwear-check` y mirar `generations[].status`. Si están en `Created`, revisar créditos en Uwear antes que el código.
 
 ## 4. Precios verificados (2026-08-14)
 
