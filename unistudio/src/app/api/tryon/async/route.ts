@@ -179,6 +179,15 @@ export const POST = withApiErrorHandler('tryon-async', async (request: NextReque
             `[tryon-async] prenda ajustada al bounding box: ${before.width}x${before.height} → ${t.info.width + 2 * pad}x${t.info.height + 2 * pad}`,
           );
         }
+        // SIEMPRE MANDAR LA VERSION APLANADA SOBRE BLANCO. Antes solo se subia
+        // si el trim recortaba algo; un recorte ya ajustado (Photoroom ghost)
+        // llegaba a FASHN como PNG transparente y FASHN devolvio el bra negro
+        // 011473 en BLANCO (2026-12-22, Foto Frontal). Con fondo blanco opaco
+        // sale con su color real (medido el mismo dia con la foto sobre blanco).
+        else {
+          garmentImageUrl = await uploadToFalStorage(flat, 'image/png', 'garment-flat.png');
+          console.log('[tryon-async] prenda aplanada sobre blanco (sin recorte)');
+        }
       }
     } catch (e) {
       console.warn('[tryon-async] no se pudo ajustar la prenda, sigo con la original:', e instanceof Error ? e.message : e);
