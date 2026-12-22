@@ -41,7 +41,7 @@ FOTO ORIGINAL (modelo vistiendo bra/panty/shapewear)
   Si ya existe modelo guardada para esta referencia (tabla AiModel) → skip este step
          |
          v
-[PASO 3] /api/tryon (provider:auto → SeedDream edit, garmentType:bra|panty|shapewear)
+[PASO 3] /api/tryon (provider:auto → SOLO Uwear desde 2026-12-22, sin respaldo; garmentType:bra|panty|shapewear)
   PRIMARIO: fal-ai/bytedance/seedream/v4/edit — editor multi-imagen.
     image_urls: [modelo IA (paso 2), prenda aislada (paso 1)]
     Prompt: "viste a esta persona con la prenda EXACTA de la 2ª imagen,
@@ -132,7 +132,7 @@ El pipeline rutea según `garmentType` detectado por `analyze-image` (Claude Vis
 | `/api/upload` | $0 |
 | `/api/bg-remove` (grounded_sam + composite) | ~$0.01 |
 | `/api/model-create` (SeedDream 4.5) | $0.055 — **$0 si reusa modelo guardada** |
-| `/api/tryon` (SeedDream v4 edit, primario) | $0.03 — **$0.02 si cae a Kolors backup** |
+| `/api/tryon` (Uwear, único en `auto` desde 2026-12-22) | ~$0.20 |
 | `/api/inpaint` (flux-fill-pro, texturePreserve opcional) | ~$0.05 |
 | `/api/outpaint` (flux-fill-pro, photoFullBody) | $0.05 |
 | `/api/enhance` (Sharp) | $0 |
@@ -233,7 +233,7 @@ El step `photoBack` **NO inventa la vista trasera del bra**. Si no subís una fo
 |---|---|---|
 | `bg-remove` | `/api/bg-remove` | `removeSubject:true` + `garmentType` |
 | `model-create` | `/api/model-create` | SeedDream 4.5 con seed compartido |
-| `tryon` | `/api/tryon` | `provider:auto` → SeedDream v4 edit primario, Kolors backup |
+| `tryon` | `/api/tryon` | `provider:auto` → solo Uwear (sin respaldo desde 2026-12-22; SeedDream solo a mano) |
 | `enhance` | `/api/enhance` | Preset lingerie |
 | `upscale` | `/api/upscale` | Opcional |
 | `video` | `/api/video` | wan-2.2-fast o kenburns |

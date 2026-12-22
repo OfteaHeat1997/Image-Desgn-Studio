@@ -26,7 +26,7 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 | Paso | Proveedor real hoy | Costo | Estado |
 |---|---|---|---|
 | 1. Aislar producto | Photoroom ghost (`auto`) → Grounded SAM → rembg | $0.10 / $0.01 / $0 | ✅ funciona, pero **avisa mal** (ver §5.1) |
-| 2. Foto frontal (try-on) | **Uwear** (Qwen Intimate) → SeedDream → Kolors | ~$0.20 / $0.03 / $0.02 | ✅ tras recargar créditos de Uwear (2026-12-22, ver §3.9) |
+| 2. Foto frontal (try-on) | **Uwear** (Qwen Intimate), **sin respaldo automático** desde 2026-12-22: si falla, error visible. SeedDream solo eligiéndolo a mano | ~$0.20 | ✅ tras recargar créditos de Uwear (2026-12-22, ver §3.9) |
 | 3. Foto lateral | **FASHN v1.6** maskless (`segmentation_free: true`) sobre el perfil del avatar — antes Leffa, **retirado por fal.ai** (404, 2026-12-21, [ADR-0014](decisions/0014-leffa-retirado-lateral-fashn.md)) | $0.075 | ❌ **DESCARTADO** 2026-12-22: FASHN responde `Failed to detect body pose` con el perfil. Paso apagado por defecto |
 | 4. Foto espalda | **FASHN v1.6** maskless (`segmentation_free: true`) | $0.075 | ⚠️ da resultado, con defecto conocido (ver §5.2) |
 | 5. Detalle macro | Uwear + `macro-crop` (Sharp, sin IA) | ~$0.20 + $0 | ✅ |
@@ -241,6 +241,8 @@ Reporte: solo el Paso 1 funcionaba. Tres causas distintas, medidas el mismo día
 **Actualización 2026-12-22 — la causa era la cuenta de Uwear sin créditos.** `GET /api/uwear-check` (ahora lista `GET /generations` de Uwear) mostró generaciones `qwen-rapid-aio-v23` en `Created`/`Queued` más de 10 min y una en `Error: Generation provider could not complete the request` a los 24 min. La usuaria confirmó que la cuenta **no tenía créditos** y los recargó. Uwear **no devuelve error** en ese caso: acepta la generación y la deja sin arrancar, así que desde UniStudio se ve igual que un servicio lento.
 
 Probado y **DESCARTADO** el mismo día: usar `seedream-v4-5` dentro de Uwear como respaldo de Qwen → `400 Model 'seedream-v4-5' is not active` (commit `5ad35c4`, revertido).
+
+**Decisión de la usuaria (2026-12-22):** en `auto`, lencería corre **solo Uwear**. El respaldo SeedDream → Kolors se quitó: SeedDream inventó una cremallera sobre el cierre de ganchos del bra `011473`. Un error que dice qué hacer es mejor que una foto con el producto cambiado.
 
 **Diagnóstico rápido para la próxima vez:** si la Foto Frontal tarda más de 2 min y termina en SeedDream, abrir `https://unistudio.vercel.app/api/uwear-check` y mirar `generations[].status`. Si están en `Created`, revisar créditos en Uwear antes que el código.
 

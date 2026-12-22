@@ -830,7 +830,7 @@ export const LINGERIE_PIPELINE_ES: LingeriePipelineCopy = {
   tryonProviders: {
     auto: {
       label: 'Recomendado (Uwear)',
-      hint: 'La opcion segura. Recibe la ficha del producto que Claude Vision saca de tu foto, asi que conserva el cierre y los paneles aunque sean del mismo color que la tela. Si Uwear no responde, cae a SeedDream. ~35 s.',
+      hint: 'La opcion segura. Recibe la ficha del producto que Claude Vision saca de tu foto, asi que conserva el cierre y los paneles aunque sean del mismo color que la tela. Si Uwear falla, te muestra el error: no cae a otro proveedor que invente. ~35 s a ~4 min.',
     },
     uwear: {
       label: 'Uwear — rapido',
@@ -1513,7 +1513,7 @@ export const LINGERIE_PIPELINE_EN: LingeriePipelineCopy = {
   tryonProviders: {
     auto: {
       label: 'Recommended (Uwear)',
-      hint: 'The safe option. It receives the product sheet Claude Vision extracts from your photo, so it keeps the closure and panels even when they match the fabric color. If Uwear does not answer, it falls back to SeedDream. ~35 s.',
+      hint: 'The safe option. It receives the product sheet Claude Vision extracts from your photo, so it keeps the closure and panels even when they match the fabric color. If Uwear fails, it shows you the error: it does not fall back to a provider that invents. ~35 s to ~4 min.',
     },
     uwear: {
       label: 'Uwear — fast',

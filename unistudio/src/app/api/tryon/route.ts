@@ -444,9 +444,6 @@ async function tryOnSeedDream(
 }
 
 // Smart routing: picks the best provider based on garment type
-/** Espera maxima de Uwear dentro de 'auto', para dejar tiempo al respaldo. */
-const UWEAR_AUTO_POLL_MS = 170_000;
-
 async function smartTryOn(
   modelImage: string,
   garmentImage: string,
@@ -467,23 +464,22 @@ async function smartTryOn(
   // Flux Kontext returns E005, so neither is in this path. Fall back to Kolors
   // only when SeedDream fails.
   if (isIntimate) {
-    // Uwear (Qwen Intimate) PRIMERO: es el mejor para lencería — preserva el satén,
-    // los ganchos y la construcción reales (la usuaria lo confirmó). Casts su propia
-    // modelo a partir de la prenda. Si no hay UWEAR_API_KEY o falla auth, cae a
-    // SeedDream → Kolors sin romper el pipeline.
+    // UWEAR Y NADA MAS (decision de la usuaria, 2026-12-22). Antes, si Uwear
+    // fallaba, se caia en silencio a SeedDream → Kolors, y SeedDream REDIBUJA la
+    // prenda: en el bra 011473 invento una cremallera sobre el cierre de ganchos.
+    // Una foto con el producto cambiado es peor que un error: el error dice que
+    // hacer (p. ej. recargar creditos de Uwear), la foto inventada llega al
+    // catalogo. SeedDream sigue disponible eligiendolo a mano en el selector.
+    // Sin UWEAR_API_KEY (entorno sin Uwear) se mantiene el camino viejo.
     if (process.env.UWEAR_API_KEY?.trim()) {
       try {
-        // ESPERA ACOTADA. Sin tope, Uwear esperaba 270s; si no terminaba, el
-        // respaldo (SeedDream ~25-40s) arrancaba con la funcion ya en el limite de
-        // 300s de Vercel y la respuesta era la pagina de error en texto. Medido
-        // 2026-12-21: Uwear agoto los 270s sin terminar. Con 170s queda margen
-        // para que SeedDream o Kolors entreguen. Uwear sano tarda ~35s.
-        const url = await tryOnUwear(garmentImage, category, garmentType, garmentDescription, scenePrompt, undefined, artDirectionId, UWEAR_AUTO_POLL_MS);
+        const url = await tryOnUwear(garmentImage, category, garmentType, garmentDescription, scenePrompt, undefined, artDirectionId);
         return { url, provider: 'uwear' };
       } catch (err) {
-        console.warn(
-          '[tryon] Uwear failed for intimate garment, falling back to SeedDream:',
-          err instanceof Error ? err.message : err,
+        const msg = err instanceof Error ? err.message : String(err);
+        throw new Error(
+          `Uwear no pudo generar la foto (${msg}). No usamos otro proveedor para no inventar detalles de tu prenda. ` +
+            'Si tarda o queda colgado, revisá los créditos de Uwear y el estado en /api/uwear-check, y dale Reintentar.',
         );
       }
     }
