@@ -33,6 +33,14 @@ Los formatos de color comparten el SKU/seed. **Excepción, perfumes (2026-12-21)
   - **Ver etiqueta al 100 %** (click en la imagen o tecla Z): lupa 2.5× que sigue al mouse, para revisar la etiqueta y el logo;
   - Esc para cerrar.
 
+**Tarjeta del producto (2026-12-22).** Sin emojis, por pedido de la usuaria ("más profesional"):
+- Iconos de línea (lucide) y títulos de sección en mayúsculas pequeñas.
+- La escena se elige con tarjetas que muestran la paleta de cada escena P01–P06, más "Automático". Las escenas ambientadas generales quedan en un selector secundario.
+- Los extras (video, alta resolución, sombra) son interruptores, con el precio alineado a la derecha.
+- Tipo y marca tienen etiqueta.
+
+Sin probar en el navegador: la extensión de Chrome no estaba conectada.
+
 ## Foto oficial en alta resolución (opcional, antes de procesar)
 
 > Decisión: [ADR-0013](../decisions/0013-foto-oficial-antes-que-upscale.md) (Propuesto). Medición: `docs/providers.md` §3.8.

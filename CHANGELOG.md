@@ -14,6 +14,10 @@ con Vibranza: apoyado en los 3 formatos y el logo nítido. Costo: 3 × $0.003.
 
 **Reintento de Flux con otro seed.** P04 en 9:16 fallaba siempre con el mismo seed.
 
+**Tarjeta del producto más profesional.** Sin emojis: iconos de línea, la escena se elige
+con tarjetas de color, los extras son interruptores con el precio a la derecha. Sin probar
+aún en el navegador.
+
 ## 2026-12-21 — Lencería: casi todos los pasos fallaban (solo funcionaba el Paso 1)
 
 **Timeout de 60 s** (`bfa43ea`). Un glob general de `vercel.json` (`src/app/api/**/*.ts` → 60 s)

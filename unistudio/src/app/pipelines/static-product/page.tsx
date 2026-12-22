@@ -20,7 +20,19 @@ import {
   Palette,
   Maximize2,
   Search,
+  Scissors,
+  Crop,
+  Square,
+  Image as ImageIcon,
+  Smartphone,
+  ZoomIn,
+  Layers,
+  Clapperboard,
+  Eye,
+  Info,
+  type LucideIcon,
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { cn } from "@/lib/utils/cn";
@@ -194,18 +206,18 @@ const INITIAL_STEPS: Record<StepKey, StepSnapshot> = {
  */
 type LifestyleVideoAction = "auto" | "spray" | "mist" | "rotacion" | "luz" | "dolly-in";
 
-const LIFESTYLE_VIDEO_ACTIONS: { value: LifestyleVideoAction; label: string; icon: string; promptHint: string }[] = [
-  { value: "auto",      label: "Automático (cinemático suave)", icon: "🎬", promptHint: "subtle camera dolly-in toward the fragrance bottle, soft golden hour light, premium fragrance commercial film, slow elegant motion" },
-  { value: "spray",     label: "Spray de perfume",              icon: "💨", promptHint: "elegant feminine hand entering frame from the right, gracefully spraying the fragrance bottle in slow motion, soft mist particles dispersing in the air, golden hour backlight catching the mist, premium fragrance commercial cinematic" },
-  { value: "mist",      label: "Aroma flotando",                icon: "✨", promptHint: "soft golden mist particles slowly floating around the fragrance bottle, ethereal aromatic clouds rising upward, dreamy slow motion, magical fragrance ad aesthetic" },
-  { value: "rotacion",  label: "Rotación 360° suave",            icon: "🔄", promptHint: "fragrance bottle slowly rotating 360 degrees on its base, smooth continuous motion, professional product showcase video, light catches different facets" },
-  { value: "luz",       label: "Luz cinemática pulsante",        icon: "🌟", promptHint: "cinematic light beams sweeping across the fragrance bottle, dramatic chiaroscuro lighting changes, slow camera push-in, premium luxury fragrance trailer aesthetic" },
-  { value: "dolly-in",  label: "Acercamiento dolly-in",          icon: "📹", promptHint: "smooth cinematic dolly-in camera movement approaching the fragrance bottle, subtle depth of field shift, editorial fragrance film, magazine commercial" },
+const LIFESTYLE_VIDEO_ACTIONS: { value: LifestyleVideoAction; label: string; promptHint: string }[] = [
+  { value: "auto",      label: "Automático (cinemático suave)", promptHint: "subtle camera dolly-in toward the fragrance bottle, soft golden hour light, premium fragrance commercial film, slow elegant motion" },
+  { value: "spray",     label: "Spray de perfume", promptHint: "elegant feminine hand entering frame from the right, gracefully spraying the fragrance bottle in slow motion, soft mist particles dispersing in the air, golden hour backlight catching the mist, premium fragrance commercial cinematic" },
+  { value: "mist",      label: "Aroma flotando", promptHint: "soft golden mist particles slowly floating around the fragrance bottle, ethereal aromatic clouds rising upward, dreamy slow motion, magical fragrance ad aesthetic" },
+  { value: "rotacion",  label: "Rotación 360° suave", promptHint: "fragrance bottle slowly rotating 360 degrees on its base, smooth continuous motion, professional product showcase video, light catches different facets" },
+  { value: "luz",       label: "Luz cinemática pulsante", promptHint: "cinematic light beams sweeping across the fragrance bottle, dramatic chiaroscuro lighting changes, slow camera push-in, premium luxury fragrance trailer aesthetic" },
+  { value: "dolly-in",  label: "Acercamiento dolly-in", promptHint: "smooth cinematic dolly-in camera movement approaching the fragrance bottle, subtle depth of field shift, editorial fragrance film, magazine commercial" },
 ];
 
 interface StepMeta {
   label: string;
-  icon: string;
+  icon: LucideIcon;
   costHint: string;
   description: string;
   /** Lo que hace este paso en lenguaje humano */
@@ -223,7 +235,7 @@ interface StepMeta {
 const STEP_META: Record<StepKey, StepMeta> = {
   restore: {
     label: "Restaurar a HD",
-    icon: "✨",
+    icon: Sparkles,
     costHint: "$0.10",
     description: "Reconstruye la foto original a alta resolución y nitidez.",
     what: "PASO 1 — sube la resolución de tu foto original ANTES de todo. Real-ESRGAN agranda de forma FIEL (mantiene tu texto real, NO inventa letras). Si el paso 1 sale bien, todo lo demás parte de una imagen más grande.",
@@ -234,7 +246,7 @@ const STEP_META: Record<StepKey, StepMeta> = {
   },
   isolate: {
     label: "Quitar fondo",
-    icon: "✂️",
+    icon: Scissors,
     costHint: "$0.01",
     description: "Aísla el producto sobre transparente.",
     what: "Quita el fondo de tu foto y deja solo el producto sobre fondo transparente — base para todos los outputs siguientes.",
@@ -245,7 +257,7 @@ const STEP_META: Record<StepKey, StepMeta> = {
   },
   normalize: {
     label: "Centrar 2000×2000",
-    icon: "📐",
+    icon: Crop,
     costHint: "Gratis",
     description: "Resize y centrado consistente entre fotos del mismo SKU.",
     what: "Centra y normaliza el lienzo a 2000×2000 px para que todas las fotos del mismo SKU se vean alineadas en el catálogo.",
@@ -256,7 +268,7 @@ const STEP_META: Record<StepKey, StepMeta> = {
   },
   white: {
     label: "Blanco e-commerce",
-    icon: "⬜",
+    icon: Square,
     costHint: "Gratis",
     description: "Fondo #FFFFFF puro, listo para Amazon/MercadoLibre/listing. Sharp puro, no pasa por modelo IA.",
     what: "Compone el producto sobre fondo blanco puro (#FFFFFF), formato exigido por Amazon, MercadoLibre y la mayoría de marketplaces.",
@@ -267,7 +279,7 @@ const STEP_META: Record<StepKey, StepMeta> = {
   },
   adaptive: {
     label: "Adaptativo catálogo",
-    icon: "🎨",
+    icon: Palette,
     costHint: "$0.003",
     description: "Fondo decidido por marca+tipo (mármol, gradient, playa). 1:1, listo para web/Instagram feed.",
     what: "Genera un fondo único basado en la marca y tipo del producto (mármol para premium, gradient para teen, playa para verano). Compone TU producto encima en pixel-perfect.",
@@ -279,12 +291,12 @@ const STEP_META: Record<StepKey, StepMeta> = {
     ],
     tips: [
       "Si sale raro, click 'Cambiar' para editar el prompt y regenerar.",
-      "Perfumes: escena Unistyles marfil, con el frasco apoyado en el piso y su sombra.",
+      "Perfumes: escena P01 de la guía (travertino), con el frasco apoyado en el piso detectado y su sombra.",
     ],
   },
   hero: {
     label: "Hero editorial 4:5",
-    icon: "🖼️",
+    icon: ImageIcon,
     costHint: "$0.003",
     description: "Mismo fondo adaptativo en 4:5 (1080×1350). Ideal para el feed de Instagram y Facebook.",
     what: "Genera el mismo fondo adaptativo pero en 4:5 vertical (1080×1350) — el formato que más ocupa el feed de Instagram y Facebook. Mismo seed que el adaptativo y el vertical → catálogo cohesivo. Compone TU producto encima en pixel-perfect.",
@@ -294,12 +306,12 @@ const STEP_META: Record<StepKey, StepMeta> = {
     tips: [
       "Usá este output para el feed de Instagram y Facebook — el 4:5 ocupa más pantalla que el 1:1.",
       "Comparte seed con adaptativo y vertical → los 3 formatos se ven cohesivos.",
-      "Perfumes: escena propia Nocturne (negro + champán) con el frasco a la derecha y espacio libre a la izquierda para texto.",
+      "Perfumes: escena de color de la guía (teal P03, o negro P02 si el frasco es claro), frasco a la derecha y espacio libre a la izquierda para texto.",
     ],
   },
   vertical: {
     label: "Vertical 9:16",
-    icon: "📱",
+    icon: Smartphone,
     costHint: "$0.003",
     description: "Mismo fondo adaptativo en formato vertical. Listo para Reels/Stories/TikTok.",
     what: "Mismo fondo adaptativo del paso anterior pero en 9:16 — para Reels, Stories, TikTok. Mismo seed → estética cohesiva con el 1:1.",
@@ -308,12 +320,12 @@ const STEP_META: Record<StepKey, StepMeta> = {
     canFail: ["Mismo riesgo que adaptive (filtro NSFW)."],
     tips: [
       "Usá este output para Reels y Stories.",
-      "Perfumes: escena propia de nicho marfil; arriba y abajo quedan libres para la interfaz de Stories.",
+      "Perfumes: escena de la guía según el tono del frasco (P05, P03 o P06), con el frasco apoyado en el piso.",
     ],
   },
   upscale: {
     label: "Alta resolución + QC",
-    icon: "🔍",
+    icon: ZoomIn,
     costHint: "$0.02",
     description: "Escala el adaptativo a mayor resolución y nitidez — listo para zoom en la ficha del producto.",
     what: "Escala el fondo adaptativo a una versión de mayor resolución y más nítida, ideal para el zoom de la ficha del producto y para impresión. Fiel al original — no reinventa el frasco.",
@@ -328,7 +340,7 @@ const STEP_META: Record<StepKey, StepMeta> = {
   },
   shadow: {
     label: "Sombra de contacto",
-    icon: "🌑",
+    icon: Layers,
     costHint: "Gratis",
     description: "Sombra de contacto realista sobre el blanco e-commerce para que el producto no parezca pegado.",
     what: "Agrega una sombra de contacto realista al output blanco e-commerce para aterrizar el producto sobre la superficie y que no parezca recortado y pegado.",
@@ -342,7 +354,7 @@ const STEP_META: Record<StepKey, StepMeta> = {
   },
   lifestyleVideo: {
     label: "Video Reels lifestyle",
-    icon: "🎬",
+    icon: Clapperboard,
     costHint: "$0.05",
     description: "Video 5s 9:16 con animación cinemática (spray, mist, rotación). Listo para Reels/Stories/TikTok.",
     what: "Genera un video corto de 5 segundos en formato vertical 9:16 con animación elegante de tu producto. Elige la acción: spray de perfume con manos, aroma flotando, rotación, luz pulsante. Ideal para redes sociales.",
@@ -1960,35 +1972,42 @@ export default function StaticProductPipelinePage() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
+                        <label className="flex flex-col gap-1">
+                        <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-gray-500">{sp.job.typeLabel}</span>
                         <select
                           value={job.productType}
                           onChange={(e) => updateJob(job.id, { productType: e.target.value as StaticProductType })}
                           disabled={isRunning || job.status !== "idle"}
-                          className="rounded border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-white disabled:opacity-50"
+                          className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-white disabled:opacity-50"
                         >
                           {Object.entries(PRODUCT_TYPE_LABELS).map(([k, v]) => (
                             <option key={k} value={k}>{v}</option>
                           ))}
                         </select>
+                        </label>
+                        <label className="flex flex-col gap-1">
+                        <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-gray-500">{sp.job.brandLabel}</span>
                         <select
                           value={job.brand}
                           onChange={(e) => updateJob(job.id, { brand: e.target.value as StaticBrand })}
                           disabled={isRunning || job.status !== "idle"}
-                          className="rounded border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-white disabled:opacity-50"
+                          className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-white disabled:opacity-50"
                         >
                           {Object.entries(BRAND_LABELS).map(([k, v]) => (
                             <option key={k} value={k}>{v}</option>
                           ))}
                         </select>
+                        </label>
                       </div>
 
                       {/* Foto oficial: busca en internet la misma foto en alta
                           resolución (la de la vendedora suele ser diminuta y
                           ningún upscaler recupera letras que no existen). */}
-                      <div className="rounded border border-white/10 bg-white/[0.02] p-2">
+                      <div className="rounded-lg border border-white/10 bg-white/[0.02] p-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                            <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-gray-400">
+                              <Search className="h-3 w-3" strokeWidth={1.75} />
                               {sp.official.title}
                             </p>
                             <p className="text-[10px] text-gray-500">
@@ -2042,169 +2061,173 @@ export default function StaticProductPipelinePage() {
                         )}
                       </div>
 
-                      {/* Selector de escena manual — pedido directo:
-                          "tipo una mesa elegante o una persona con la colonia
-                          en la mano". 14 escenarios curados profesionalmente,
-                          agrupados por categoría. Si no eligen, sale el default
-                          por brand+tipo. */}
-                      <div>
-                        <label className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                          {sp.job.sceneLabel}
-                          <span className="text-muted normal-case font-normal">{sp.job.sceneHint}</span>
-                        </label>
-                        <select
-                          value={job.sceneOverride ?? "auto"}
-                          onChange={(e) => {
-                            const v = e.target.value;
-                            updateJob(job.id, { sceneOverride: v === "auto" ? null : v });
-                          }}
-                          disabled={isRunning || (job.status !== "idle" && job.status !== "done" && job.status !== "error")}
-                          className="w-full rounded border border-white/10 bg-white/[0.04] px-2 py-1.5 text-xs text-white disabled:opacity-50"
-                        >
-                          <option value="auto">{sp.job.sceneAuto}</option>
-                          {job.productType === "perfume" && (
-                            <optgroup label={sp.job.sceneGuideGroup}>
-                              {PERFUME_SCENE_IDS.map((id) => (
-                                <option key={id} value={id}>
-                                  {id} · {PERFUME_SCENES[id].name}
-                                </option>
-                              ))}
-                            </optgroup>
-                          )}
-                          {(["lujo", "natural", "lifestyle", "romantico", "editorial", "studio"] as SceneCategory[]).map((cat) => {
-                            const presets = getScenePresetsForType(job.productType).filter((p) => p.category === cat);
-                            if (presets.length === 0) return null;
-                            return (
-                              <optgroup key={cat} label={SCENE_CATEGORY_LABELS[cat]}>
-                                {presets.map((p) => (
-                                  <option key={p.id} value={p.id}>{p.icon} {p.label}</option>
-                                ))}
-                              </optgroup>
-                            );
-                          })}
-                        </select>
-                        {isPerfumeSceneId(job.sceneOverride) ? (
-                          <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted leading-tight">
-                            {PERFUME_SCENES[job.sceneOverride].palette.map((hex) => (
-                              <span
-                                key={hex}
-                                className="inline-block h-3 w-3 flex-shrink-0 rounded-full border border-white/20"
-                                style={{ backgroundColor: hex }}
-                              />
-                            ))}
-                            <span>{PERFUME_SCENES[job.sceneOverride].bestFor}</span>
-                          </div>
-                        ) : (
-                          job.sceneOverride && (
-                            <p className="mt-1 text-[10px] text-muted leading-tight">
-                              {findScenePreset(job.sceneOverride)?.description}
+                      {/* Escena del fondo. Perfumes: tarjetas con la paleta de
+                          cada escena de la guía (se elige viendo el color, no
+                          leyendo un código). Otras escenas ambientadas quedan en
+                          un selector secundario. */}
+                      {(() => {
+                        const locked = (isRunning || (job.status !== "idle" && job.status !== "done" && job.status !== "error"));
+                        const general = (["lujo", "natural", "lifestyle", "romantico", "editorial", "studio"] as SceneCategory[])
+                          .map((cat) => ({ cat, presets: getScenePresetsForType(job.productType).filter((p) => p.category === cat) }))
+                          .filter((g) => g.presets.length > 0);
+                        const isGuide = job.productType === "perfume";
+                        const selected = job.sceneOverride ?? null;
+                        const tile = (active: boolean) =>
+                          cn(
+                            "group flex flex-col gap-1.5 rounded-lg border p-2 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
+                            active
+                              ? "border-[var(--accent)] bg-[var(--accent)]/[0.06]"
+                              : "border-white/10 bg-white/[0.02] hover:border-white/25",
+                          );
+                        return (
+                          <div className="space-y-2">
+                            <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-gray-400">
+                              <Palette className="h-3 w-3" strokeWidth={1.75} />
+                              {sp.job.sceneLabel}
                             </p>
-                          )
-                        )}
-                      </div>
-
-                      {/* Toggle "🎬 Generar video Reels" + acción.
-                          Pedido directo: "falta para las redes sociales,
-                          modelo poniéndosela, haciendo spray a la colonia,
-                          un fondo interesante". 5s 9:16 wan-2.2-fast,
-                          opt-in porque suma $0.05 + 60-120s. */}
-                      <div className="rounded border border-[var(--accent)]/20 bg-[var(--accent-dim)] px-2 py-2">
-                        <label className="flex items-start gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={job.generateVideo ?? false}
-                            onChange={(e) => updateJob(job.id, { generateVideo: e.target.checked })}
-                            disabled={isRunning || (job.status !== "idle" && job.status !== "done" && job.status !== "error")}
-                            className="mt-0.5 h-3.5 w-3.5 accent-[var(--accent)]"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[11px] font-semibold text-[var(--accent)]">
-                                {sp.job.videoToggle}
-                              </span>
-                            </div>
-                            <p className="text-[10px] text-muted leading-tight mt-0.5">
-                              {sp.job.videoDesc}
-                            </p>
-                          </div>
-                        </label>
-                        {job.generateVideo && (
-                          <div className="mt-2 pl-5">
-                            <label className="text-[10px] uppercase tracking-wider text-muted block mb-1">
-                              {sp.job.videoAction}
-                            </label>
+                            {isGuide && (
+                              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-7">
+                                <button
+                                  type="button"
+                                  disabled={locked}
+                                  onClick={() => updateJob(job.id, { sceneOverride: null })}
+                                  className={tile(selected === null)}
+                                  title={sp.job.sceneAutoHint}
+                                >
+                                  <span className="flex h-6 overflow-hidden rounded">
+                                    {[PERFUME_SCENES.P01.palette[1], PERFUME_SCENES.P03.palette[0], PERFUME_SCENES.P02.palette[0]].map((hex) => (
+                                      <span key={hex} className="flex-1" style={{ backgroundColor: hex }} />
+                                    ))}
+                                  </span>
+                                  <span className="text-[11px] font-medium text-gray-100">{sp.job.sceneAuto}</span>
+                                  <span className="text-[10px] leading-tight text-gray-500">{sp.job.sceneAutoHint}</span>
+                                </button>
+                                {PERFUME_SCENE_IDS.map((id) => {
+                                  const scene = PERFUME_SCENES[id];
+                                  return (
+                                    <button
+                                      key={id}
+                                      type="button"
+                                      disabled={locked}
+                                      onClick={() => updateJob(job.id, { sceneOverride: id })}
+                                      className={tile(selected === id)}
+                                      title={scene.bestFor}
+                                    >
+                                      <span className="flex h-6 overflow-hidden rounded border border-white/10">
+                                        {scene.palette.map((hex) => (
+                                          <span key={hex} className="flex-1" style={{ backgroundColor: hex }} />
+                                        ))}
+                                      </span>
+                                      <span className="text-[11px] font-medium text-gray-100">
+                                        <span className="mr-1 font-mono text-[10px] text-gray-500">{id}</span>
+                                        {scene.name}
+                                      </span>
+                                      <span className="line-clamp-2 text-[10px] leading-tight text-gray-500">{scene.bestFor}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
                             <select
-                              value={job.videoAction ?? "auto"}
-                              onChange={(e) => updateJob(job.id, { videoAction: e.target.value as LifestyleVideoAction })}
-                              disabled={isRunning || (job.status !== "idle" && job.status !== "done" && job.status !== "error")}
-                              className="w-full rounded border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-white disabled:opacity-50"
+                              value={selected && !isPerfumeSceneId(selected) ? selected : ""}
+                              onChange={(e) => updateJob(job.id, { sceneOverride: e.target.value || null })}
+                              disabled={locked}
+                              className="w-full rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-white disabled:opacity-50"
                             >
-                              {LIFESTYLE_VIDEO_ACTIONS.map((a) => (
-                                <option key={a.value} value={a.value}>{a.icon} {sp.job.videoActions[a.value]}</option>
+                              <option value="">{isGuide ? sp.job.sceneOther : sp.job.sceneAuto}</option>
+                              {general.map(({ cat, presets }) => (
+                                <optgroup key={cat} label={SCENE_CATEGORY_LABELS[cat]}>
+                                  {presets.map((p) => (
+                                    <option key={p.id} value={p.id}>{p.label}</option>
+                                  ))}
+                                </optgroup>
                               ))}
                             </select>
+                            {selected && !isPerfumeSceneId(selected) && (
+                              <p className="text-[10px] leading-tight text-gray-500">{findScenePreset(selected)?.description}</p>
+                            )}
                           </div>
-                        )}
-                      </div>
+                        );
+                      })()}
 
-                      {/* Mejoras opt-in: alta resolución (upscale) + sombra de
-                          contacto. Ambas suman una tarjeta de output cuando se
-                          activan. Upscale cuesta $0.05; la sombra es gratis. */}
-                      <div className="space-y-1.5 rounded border border-white/10 bg-white/[0.02] px-2 py-2">
-                        <label className="flex items-start gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={job.upscaleOutput ?? false}
-                            onChange={(e) => updateJob(job.id, { upscaleOutput: e.target.checked })}
-                            disabled={isRunning || (job.status !== "idle" && job.status !== "done" && job.status !== "error")}
-                            className="mt-0.5 h-3.5 w-3.5 accent-[var(--accent)]"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <span className="text-[11px] font-semibold text-gray-100">{sp.job.upscaleToggle}</span>
-                            <p className="text-[10px] text-muted leading-tight mt-0.5">{sp.job.upscaleDesc}</p>
+                      {/* Extras opcionales: cada uno con interruptor, qué hace y
+                          cuánto cuesta a la derecha (el precio decide, no debe
+                          ir escondido en el título). */}
+                      {(() => {
+                        const locked = (isRunning || (job.status !== "idle" && job.status !== "done" && job.status !== "error"));
+                        const rows: {
+                          key: "video" | "upscale" | "shadow";
+                          icon: LucideIcon;
+                          title: string;
+                          desc: string;
+                          cost: string;
+                          checked: boolean;
+                          set: (v: boolean) => void;
+                        }[] = [
+                          { key: "video", icon: Clapperboard, title: sp.job.videoToggle, desc: sp.job.videoDesc, cost: "+$0.05", checked: job.generateVideo ?? false, set: (v) => updateJob(job.id, { generateVideo: v }) },
+                          { key: "upscale", icon: ZoomIn, title: sp.job.upscaleToggle, desc: sp.job.upscaleDesc, cost: "+$0.02", checked: job.upscaleOutput ?? false, set: (v) => updateJob(job.id, { upscaleOutput: v }) },
+                          { key: "shadow", icon: Layers, title: sp.job.shadowToggle, desc: sp.job.shadowDesc, cost: sp.job.free, checked: job.addShadow ?? false, set: (v) => updateJob(job.id, { addShadow: v }) },
+                        ];
+                        return (
+                          <div className="space-y-2">
+                            <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-gray-400">{sp.job.extrasLabel}</p>
+                            <div className="divide-y divide-white/[0.06] rounded-lg border border-white/10 bg-white/[0.02]">
+                              {rows.map((r) => (
+                                <div key={r.key} className="px-3 py-2.5">
+                                  <div className="flex items-start gap-3">
+                                    <r.icon className={cn("mt-0.5 h-4 w-4 flex-shrink-0", r.checked ? "text-[var(--accent)]" : "text-gray-500")} strokeWidth={1.5} />
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-xs font-medium text-gray-100">{r.title}</p>
+                                      <p className="mt-0.5 text-[11px] leading-snug text-gray-500">{r.desc}</p>
+                                    </div>
+                                    <span className="mt-0.5 flex-shrink-0 font-mono text-[11px] text-gray-400">{r.cost}</span>
+                                    <Switch checked={r.checked} onCheckedChange={r.set} disabled={locked} />
+                                  </div>
+                                  {r.key === "video" && r.checked && (
+                                    <label className="mt-2 flex items-center gap-2 pl-7">
+                                      <span className="flex-shrink-0 text-[10px] uppercase tracking-[0.12em] text-gray-500">{sp.job.videoAction}</span>
+                                      <select
+                                        value={job.videoAction ?? "auto"}
+                                        onChange={(e) => updateJob(job.id, { videoAction: e.target.value as LifestyleVideoAction })}
+                                        disabled={locked}
+                                        className="w-full rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-white disabled:opacity-50"
+                                      >
+                                        {LIFESTYLE_VIDEO_ACTIONS.map((a) => (
+                                          <option key={a.value} value={a.value}>{sp.job.videoActions[a.value]}</option>
+                                        ))}
+                                      </select>
+                                    </label>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                        </label>
-                        <label className="flex items-start gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={job.addShadow ?? false}
-                            onChange={(e) => updateJob(job.id, { addShadow: e.target.checked })}
-                            disabled={isRunning || (job.status !== "idle" && job.status !== "done" && job.status !== "error")}
-                            className="mt-0.5 h-3.5 w-3.5 accent-[var(--accent)]"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <span className="text-[11px] font-semibold text-gray-100">{sp.job.shadowToggle}</span>
-                            <p className="text-[10px] text-muted leading-tight mt-0.5">{sp.job.shadowDesc}</p>
-                          </div>
-                        </label>
-                      </div>
+                        );
+                      })()}
 
-                      {/* Per-photo features detected by Vision — shows that the
-                           pipeline is using THIS bottle, not a generic template */}
+                      {/* Lo que Vision detectó: demuestra que el pipeline usa ESTE
+                          frasco, no una plantilla genérica. */}
                       {job.productFeatures && (
-                        <div className="rounded border border-emerald-500/20 bg-emerald-500/[0.04] px-2 py-1.5">
-                          <p className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-emerald-400">
+                        <div className="space-y-1.5">
+                          <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-gray-400">
+                            <Eye className="h-3 w-3" strokeWidth={1.75} />
                             {sp.job.featuresTitle}
                           </p>
-                          <div className="flex flex-wrap gap-1">
-                            <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-gray-200">
-                              {job.productFeatures.tipo_envase} {job.productFeatures.forma}
-                            </span>
-                            <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-gray-200">
-                              {job.productFeatures.material_aparente}
-                            </span>
-                            {job.productFeatures.color_envase && (
-                              <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-gray-200">
-                                {job.productFeatures.color_envase}
-                              </span>
-                            )}
-                            {job.productFeatures.tapa && (
-                              <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-gray-200">
-                                {sp.job.cap(job.productFeatures.tapa)}
-                              </span>
-                            )}
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              `${job.productFeatures.tipo_envase} ${job.productFeatures.forma}`,
+                              job.productFeatures.material_aparente,
+                              job.productFeatures.color_envase,
+                              job.productFeatures.tapa ? sp.job.cap(job.productFeatures.tapa) : null,
+                            ]
+                              .filter(Boolean)
+                              .map((t) => (
+                                <span key={t as string} className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-gray-300">
+                                  {t}
+                                </span>
+                              ))}
                             {job.productFeatures.marca_legible && (
-                              <span className="rounded bg-[var(--accent-dim)] px-1.5 py-0.5 text-[10px] text-[var(--accent)]">
+                              <span className="rounded-full border border-[var(--accent)]/40 px-2 py-0.5 text-[11px] text-[var(--accent)]">
                                 {job.productFeatures.marca_legible}
                               </span>
                             )}
@@ -2254,7 +2277,7 @@ export default function StaticProductPipelinePage() {
                                 className={cn("lz-rise flex items-center gap-2 rounded-xl border p-2 text-[11px] transition-all duration-300", activeClass)}
                                 title={step.error ?? spMeta.description}
                               >
-                                <span className="text-base">{meta.icon}</span>
+                                <meta.icon className="h-4 w-4 flex-shrink-0 text-[var(--text-secondary)]" strokeWidth={1.5} />
                                 {step.resultUrl ? (
                                   <button
                                     type="button"
@@ -2313,15 +2336,15 @@ export default function StaticProductPipelinePage() {
                               >
                                 <div className="mb-1.5 flex items-center justify-between gap-1 text-[11px]">
                                   <span className="flex items-center gap-1 truncate font-semibold text-gray-100">
-                                    <span className="text-base">{meta.icon}</span>
+                                    <meta.icon className="h-4 w-4 flex-shrink-0 text-[var(--accent)]" strokeWidth={1.5} />
                                     {spMeta.label}
                                     {spMeta.what && (
                                       <details className="relative ml-1">
                                         <summary
-                                          className="cursor-pointer list-none rounded bg-white/5 px-1 text-[9px] text-gray-400 hover:bg-white/10 hover:text-gray-200"
+                                          className="flex cursor-pointer list-none items-center rounded p-0.5 text-gray-500 hover:bg-white/10 hover:text-gray-200"
                                           title={sp.steps.infoTitle}
                                         >
-                                          ⓘ
+                                          <Info className="h-3 w-3" />
                                         </summary>
                                         <div className="absolute left-0 top-5 z-10 w-64 rounded-lg border border-white/10 bg-zinc-900 p-2.5 shadow-xl">
                                           <p className="mb-1 text-[10px] leading-tight text-gray-200">{spMeta.what}</p>

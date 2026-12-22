@@ -122,7 +122,13 @@ export interface StaticProductPipelineCopy {
     sceneLabel: string;
     sceneHint: string;
     sceneAuto: string;
+    sceneAutoHint: string;
+    sceneOther: string;
     sceneGuideGroup: string;
+    typeLabel: string;
+    brandLabel: string;
+    extrasLabel: string;
+    free: string;
     videoToggle: string;
     videoDesc: string;
     videoAction: string;
@@ -302,11 +308,17 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
   job: {
     downloadResult: 'Descargar resultado',
     remove: 'Quitar',
-    sceneLabel: '🎨 Escena del fondo',
+    sceneLabel: 'Escena del fondo',
     sceneHint: '— elige o deja en automático',
-    sceneAuto: '🤖 Automático (una escena de color distinta por formato)',
+    sceneAuto: 'Automático',
+    sceneAutoHint: 'Una escena de color distinta por formato, según el tono del frasco',
+    sceneOther: 'Otras escenas ambientadas…',
+    typeLabel: 'Tipo',
+    brandLabel: 'Marca',
+    extrasLabel: 'Extras',
+    free: 'Gratis',
     sceneGuideGroup: 'Unistyles · escenas de la guía (los 3 formatos)',
-    videoToggle: '🎬 Video lifestyle Reels (+$0.05)',
+    videoToggle: 'Video para Reels',
     videoDesc:
       '5 segundos vertical 9:16 con animación cinemática. Listo para Reels, Stories, TikTok.',
     videoAction: 'Acción del video',
@@ -318,16 +330,16 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
       luz: 'Luz cinemática pulsante',
       'dolly-in': 'Acercamiento dolly-in',
     },
-    upscaleToggle: '🔍 Alta resolución + QC (+$0.02)',
+    upscaleToggle: 'Alta resolución',
     upscaleDesc:
       'Escala el adaptativo a mayor resolución y nitidez. Listo para el zoom de la ficha del producto.',
-    shadowToggle: '🌑 Sombra de contacto en el blanco',
+    shadowToggle: 'Sombra en el fondo blanco',
     shadowDesc:
-      'Aterriza el producto sobre el blanco e-commerce para que no parezca pegado. Gratis.',
-    photoroomToggle: '⚡ Usar Photoroom (blanco real + sombra)',
+      'Apoya el producto sobre el blanco e-commerce para que no parezca recortado.',
+    photoroomToggle: 'Usar Photoroom (blanco real + sombra)',
     photoroomDesc:
       'Genera el blanco e-commerce con recorte, fondo y sombra en un solo paso. En modo prueba (sandbox) sale con marca de agua.',
-    featuresTitle: '✨ Lo que la IA ve en tu foto',
+    featuresTitle: 'Lo que la IA ve en tu foto',
     cap: (value) => `tapa ${value}`,
     zoomSmall: 'Ver en grande',
     downloadAllN: (total) => `Descargar las ${total}`,
@@ -335,7 +347,7 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
     downloadNOfNTitle: (count, total) => `Descargar ${count} de ${total} versiones como ZIP`,
   },
   official: {
-    title: '🔎 Foto oficial en alta resolución',
+    title: 'Foto oficial en alta resolución',
     hint: 'Busca en internet la misma foto del producto, más grande y nítida.',
     usingFrom: (domain) => `Usando la foto oficial de ${domain}. Procesa de nuevo.`,
     button: 'Buscar',
@@ -371,7 +383,7 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
     waiting: 'esperando…',
     generating: 'Generando…',
     unknownError: 'Error desconocido',
-    reviewBadge: '⚠ Revisar',
+    reviewBadge: 'Revisar',
     zoomBig: 'Click para ver en grande',
     downloadStep: (label) => `Descargar ${label}`,
     download: 'Descargar',
@@ -547,9 +559,9 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
     regenerated: (keys) => `Re-generado: ${keys}.`,
     errorRerunning: (msg) => `Error re-ejecutando: ${msg}`,
     allOutputsFailed: 'Los 3 outputs fallaron — revisa los errores por paso.',
-    productNotVisible: (reason) => `⚠ Producto no visible: ${reason}`,
-    duplicateDetected: (count, reason) => `⚠ Duplicado detectado (count=${count}): ${reason}`,
-    productChanged: (changes) => `⚠ El producto cambió: ${changes}`,
+    productNotVisible: (reason) => `Producto no visible: ${reason}`,
+    duplicateDetected: (count, reason) => `Duplicado detectado (count=${count}): ${reason}`,
+    productChanged: (changes) => `El producto cambió: ${changes}`,
   },
 };
 
@@ -625,11 +637,17 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
   job: {
     downloadResult: 'Download result',
     remove: 'Remove',
-    sceneLabel: '🎨 Background scene',
+    sceneLabel: 'Background scene',
     sceneHint: '— pick one or leave on auto',
-    sceneAuto: '🤖 Auto (a different colour scene per format)',
+    sceneAuto: 'Automatic',
+    sceneAutoHint: 'A different colour scene per format, based on the bottle tone',
+    sceneOther: 'Other styled scenes…',
+    typeLabel: 'Type',
+    brandLabel: 'Brand',
+    extrasLabel: 'Extras',
+    free: 'Free',
     sceneGuideGroup: 'Unistyles · guide scenes (all 3 formats)',
-    videoToggle: '🎬 Lifestyle Reels video (+$0.05)',
+    videoToggle: 'Reels video',
     videoDesc:
       '5 seconds, vertical 9:16, with cinematic animation. Ready for Reels, Stories, TikTok.',
     videoAction: 'Video action',
@@ -641,16 +659,16 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
       luz: 'Pulsing cinematic light',
       'dolly-in': 'Dolly-in push',
     },
-    upscaleToggle: '🔍 High-res + QC (+$0.02)',
+    upscaleToggle: 'High resolution',
     upscaleDesc:
       'Upscales the adaptive output to higher resolution and sharpness. Ready for product-page zoom.',
-    shadowToggle: '🌑 Contact shadow on the white',
+    shadowToggle: 'Shadow on the white background',
     shadowDesc:
       'Grounds the product on the e-commerce white so it does not look pasted. Free.',
-    photoroomToggle: '⚡ Use Photoroom (true white + shadow)',
+    photoroomToggle: 'Use Photoroom (true white + shadow)',
     photoroomDesc:
       'Builds the e-commerce white with cut-out, background and shadow in a single step. In test mode (sandbox) it comes out watermarked.',
-    featuresTitle: '✨ What AI sees in your photo',
+    featuresTitle: 'What AI sees in your photo',
     cap: (value) => `cap ${value}`,
     zoomSmall: 'View larger',
     downloadAllN: (total) => `Download all ${total}`,
@@ -658,7 +676,7 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
     downloadNOfNTitle: (count, total) => `Download ${count} of ${total} versions as ZIP`,
   },
   official: {
-    title: '🔎 Official high-resolution photo',
+    title: 'Official high-resolution photo',
     hint: 'Searches the web for the same product photo, larger and sharper.',
     usingFrom: (domain) => `Using the official photo from ${domain}. Process again.`,
     button: 'Search',
@@ -694,7 +712,7 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
     waiting: 'waiting…',
     generating: 'Generating…',
     unknownError: 'Unknown error',
-    reviewBadge: '⚠ Review',
+    reviewBadge: 'Review',
     zoomBig: 'Click to view larger',
     downloadStep: (label) => `Download ${label}`,
     download: 'Download',
@@ -870,8 +888,8 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
     regenerated: (keys) => `Regenerated: ${keys}.`,
     errorRerunning: (msg) => `Error rerunning: ${msg}`,
     allOutputsFailed: 'All 3 outputs failed — check the per-step errors.',
-    productNotVisible: (reason) => `⚠ Product not visible: ${reason}`,
-    duplicateDetected: (count, reason) => `⚠ Duplicate detected (count=${count}): ${reason}`,
-    productChanged: (changes) => `⚠ The product changed: ${changes}`,
+    productNotVisible: (reason) => `Product not visible: ${reason}`,
+    duplicateDetected: (count, reason) => `Duplicate detected (count=${count}): ${reason}`,
+    productChanged: (changes) => `The product changed: ${changes}`,
   },
 };
