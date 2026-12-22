@@ -2927,6 +2927,24 @@ async function runStep(
     if (!isolatedGarmentUrl && !backGarmentUrl) {
       throw new Error("Foto Espalda necesita la prenda aislada o una foto real de espalda. Activá el paso 'Aislar Producto' o subí una foto etiquetada 'Espalda'.");
     }
+    // ESPALDA CON UWEAR (Seedream 5.5), pedido de la usuaria 2026-12-22. FASHN
+    // deformaba la foto de espalda sobre el avatar y redibujaba la prenda: espalda
+    // mas baja, conector del tirante perdido, y en un Rehacer invento MANGAS.
+    // Uwear recibe el frente y la espalda reales y genera la vista trasera.
+    if (stepId === "photoBack" && (!providerOverride || providerOverride === "auto" || providerOverride === "uwear")) {
+      const backCategory = productType === "panty" ? "bottoms" : productType === "set" ? "one-pieces" : "tops";
+      return await tryOnUwearAsync(
+        {
+          garmentImage: isolatedGarmentUrl ?? backGarmentUrl,
+          garmentBackUrl: backGarmentUrl,
+          category: backCategory,
+          garmentType: garmentTypeForApi,
+          garmentDescription,
+          view: "back",
+        },
+        abortSignal,
+      );
+    }
     // Default por stepId: photoBack=back-view, photoFullBody=standing.
     // Si la usuaria seleccionó pose manual desde la UI (poseOverride), usar esa.
     const defaultPose = stepId === "photoBack" ? "back-view" : "standing";

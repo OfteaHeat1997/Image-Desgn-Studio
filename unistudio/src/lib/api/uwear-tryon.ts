@@ -43,8 +43,10 @@ export interface StartUwearTryOnParams {
   scenePrompt?: string;
   garmentBackUrl?: string;
   artDirectionId?: number | null;
-  /** Slug de modelo de Uwear. Sin el, UWEAR_MODEL_SLUG o Qwen Intimate. */
+  /** Slug de modelo de Uwear. Sin el, UWEAR_MODEL_SLUG o Seedream 5.5. */
   modelSlug?: string;
+  /** Vista pedida. 'back' = modelo de espaldas (Foto Espalda). Default 'front'. */
+  view?: 'front' | 'back';
 }
 
 /** Registra la prenda en Uwear y pide la generacion. Devuelve el generationId. */
@@ -56,6 +58,7 @@ export async function startUwearTryOn({
   garmentBackUrl,
   artDirectionId,
   modelSlug: modelSlugParam,
+  view = 'front',
 }: StartUwearTryOnParams): Promise<number> {
   const modelSlug =
     modelSlugParam?.trim() || process.env.UWEAR_MODEL_SLUG?.trim() || UWEAR_MODEL_SLUGS.seedream55;
@@ -88,7 +91,14 @@ export async function startUwearTryOn({
   // a fidelity reminder so it keeps the exact closure/straps.
   const prompt =
     `Photorealistic e-commerce catalog photo of a female model wearing the ${noun}, ` +
-    `standing front view, clean white studio background, soft even studio lighting, sharp focus. ` +
+    (view === 'back'
+      ? // FOTO ESPALDA (2026-12-22): FASHN deformaba la foto de espalda sobre el
+        // avatar y redibujaba la prenda (espalda mas baja, conector perdido, hasta
+        // mangas inventadas). Uwear recibe la espalda REAL como clothing back.
+        `seen from directly BEHIND: the model stands with her back to the camera, face not visible, ` +
+        `the whole back of the ${noun} visible — back panel height, straps, strap adjusters, mesh and band exactly as in the back photo. ` +
+        `Clean white studio background, soft even studio lighting, sharp focus. `
+      : `standing front view, clean white studio background, soft even studio lighting, sharp focus. `) +
     // Qwen encuadra solo de cintura para arriba; Seedream 5.5 devolvio cuerpo
     // entero con el short del avatar (2026-12-22). Se le pide el mismo encuadre.
     (isQwen ? '' : 'Waist-up framing: from just above the head down to the navel, the garment large and centered. ') +

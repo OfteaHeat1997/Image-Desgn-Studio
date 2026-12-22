@@ -28,7 +28,7 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 | 1. Aislar producto | Photoroom ghost (`auto`) → Grounded SAM → rembg | $0.10 / $0.01 / $0 | ✅ funciona, pero **avisa mal** (ver §5.1) |
 | 2. Foto frontal (try-on) | **Uwear · Seedream 5.5** (`seedream-v5-5-edit`, `lingerieRank: 1` en `GET /models` de Uwear) por cola ([ADR-0016](decisions/0016-uwear-por-cola-foto-frontal.md)). Qwen Intimate elegible con `UWEAR_MODEL_SLUG`. FASHN como opción rápida | ~$0.20 / $0.075 | ✅ PROBADO 2026-12-22: Seedream 5.5 en Uwear, bra `011473` fiel en **47 s** (Qwen: ~20 min de cola) |
 | 3. Foto lateral | **FASHN v1.6** maskless (`segmentation_free: true`) sobre el perfil del avatar — antes Leffa, **retirado por fal.ai** (404, 2026-12-21, [ADR-0014](decisions/0014-leffa-retirado-lateral-fashn.md)) | $0.075 | ❌ **DESCARTADO** 2026-12-22: FASHN responde `Failed to detect body pose` con el perfil. Paso apagado por defecto |
-| 4. Foto espalda | **FASHN v1.6** maskless (`segmentation_free: true`) | $0.075 | ⚠️ da resultado, con defecto conocido (ver §5.2) |
+| 4. Foto espalda | **Uwear · Seedream 5.5** por cola, vista trasera con la foto real de espalda (2026-12-22, pedido de la usuaria). Antes FASHN: espalda más baja, conector perdido y mangas inventadas en un Rehacer | ~$0.20 | ⚠️ SIN VERIFICAR la vista trasera con Uwear |
 | 5. Detalle macro | Uwear + `macro-crop` (Sharp, sin IA) | ~$0.20 + $0 | ✅ |
 | Cuerpo completo | flux-fill-pro (outpaint) → **SeedDream** si NSFW | $0.05 | ✅ |
 | Textura (post try-on) | flux-fill-pro (inpaint) | $0.04 | ⚠️ |
