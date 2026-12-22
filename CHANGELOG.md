@@ -1,5 +1,18 @@
 # UniStudio — Changelog
 
+## 2026-12-22 — Joyería en modelo: la persona se genera ya llevando TU pieza
+
+**Kontext descartado para este paso** ([ADR-0017](docs/decisions/0017-joyeria-en-modelo-por-referencia.md)).
+Inventar una modelo y después pedirle a Kontext que le ponga la joya fallaba siempre: la modelo traía
+aretes y pulseras propias, y la pieza salía más fina o con grabados inventados. Dos rondas de
+prompts no lo arreglaron.
+
+**Ahora:** una sola llamada a nano-banana (Gemini 2.5 Flash Image) con la foto real como referencia;
+respaldo Seedream 4 edit. Medido con 3 piezas del catálogo contra 3 editores, más 4 corridas por la
+ruta real (`providers.md` §3.10): pieza correcta, género correcto, sin joyas de más. Cuesta $0.04 en vez
+de $0.10 y tarda ~15 s en vez de 40–90 s. La foto de escala usa el mismo camino (pieza sostenida en
+la mano). Corregido además: bandas y marco blancos en la salida.
+
 ## 2026-12-22 — Joyería: la pieza deja de cambiar en el macro, en modelo y en escala
 
 **Limpiar foto solo si hay texto.** Kontext regeneraba la foto entera aunque no hubiera nada

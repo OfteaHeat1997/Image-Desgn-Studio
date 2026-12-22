@@ -20,7 +20,7 @@
 | 8 | Try-On | `/api/tryon` (+ `/api/tryon/async`) | **Uwear (primario lencería)** → SeedDream v4 edit → Kolors v1.5; FASHN v1.6 maskless por cola para espalda y perfil (Leffa retirado por fal.ai 2026-12-21, [ADR-0014](../decisions/0014-leffa-retirado-lateral-fashn.md)); IDM-VTON | Lencería (Foto Frontal `auto` → **FASHN v1.6 sobre el avatar** por `/api/tryon/async` desde 2026-12-22, [ADR-0015](../decisions/0015-foto-frontal-fashn-avatar.md); Uwear y SeedDream solo a mano) |
 | 9 | Model Create | `/api/model-create` | SeedDream 4.5 (fal), Flux Kontext Pro | Lencería, Joyería |
 | 10 | Ghost Mannequin | `/api/ghost-mannequin` | SeedDream edit, Flux Kontext Pro | Ninguno (reemplazado por Lencería para lencería real) |
-| 11 | Jewelry Try-On | `/api/jewelry-tryon` | Flux Kontext Pro | Joyería (los 7 sub-tipos: aretes, topos, candongas, cadenas, anillos, pulseras, sets) |
+| 11 | Jewelry Try-On | `/api/jewelry-tryon` | `mode: 'referencia'`: nano-banana edit → Seedream 4 edit (ADR-0017). `modelo`: Flux Kontext Pro (legado) | Joyería (los 7 sub-tipos: aretes, topos, candongas, cadenas, anillos, pulseras, sets) |
 | 12 | Video | `/api/video` | Ken Burns, wan-2.1, wan-2.2-fast, Kling, Minimax, LTX, fal/replicate | Lencería (modelo/flat-lay), Joyería (wan-2.2-fast sobre la escena de lujo) |
 | 19 | Macro Crop | `/api/macro-crop` | Sharp local (sin IA) | Joyería (paso "Detalle macro") |
 | 20 | Photo Clean | `/api/photo-clean` | Flux Kontext Pro | Joyería (paso 1: borra precio/título/marca de agua, conserva el exhibidor) |

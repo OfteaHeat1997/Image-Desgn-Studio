@@ -44,6 +44,7 @@ Sin ADRs, esa información sobrevive solo en la memoria de quien la vivió. Con 
 | [0014](0014-leffa-retirado-lateral-fashn.md) | La Foto Lateral usa FASHN v1.6 porque fal.ai retiró Leffa — FASHN no detecta el cuerpo de perfil; paso apagado | Descartado | 2026-12-21 |
 | [0015](0015-foto-frontal-fashn-avatar.md) | La Foto Frontal de lencería usa FASHN v1.6 sobre el avatar de cuerpo entero | Reemplazado por ADR-0016 | 2026-12-22 |
 | [0016](0016-uwear-por-cola-foto-frontal.md) | La Foto Frontal vuelve a Uwear, esperando desde el navegador | Aceptado | 2026-12-22 |
+| [0017](0017-joyeria-en-modelo-por-referencia.md) | Joyería en modelo: generar la persona ya llevando la pieza, con la foto real como referencia | Aceptado | 2026-12-22 |
 
 ## Cómo escribir uno nuevo
 

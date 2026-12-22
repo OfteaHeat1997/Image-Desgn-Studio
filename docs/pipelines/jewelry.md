@@ -69,8 +69,9 @@ FOTO ORIGINAL
       ├──[3] /api/bg-generate ......... packshot fondo blanco        $0.05
       ├──[4] /api/bg-generate ......... escena de lujo               $0.05
       ├──[5] /api/macro-crop .......... detalle macro (sharp, sin IA)   $0
-      └──[6] /api/model-create
-             + /api/jewelry-tryon ..... en modelo (opcional)         $0.10
+      └──[6] /api/jewelry-tryon
+             mode 'referencia' ........ en modelo (opcional)         $0.04
+             nano-banana edit con la foto real; respaldo Seedream 4 (ADR-0017)
       ▼
 [7] /api/video (wan-2.2-fast) .......... video sobre [4] (opcional)  $0.05
 ```
@@ -130,8 +131,8 @@ Sin esto, un prompt que describe el ambiente puede disparar que Kontext reinterp
 | Configuración | Costo |
 |---|---|
 | Solo las 3 fotos obligatorias (catálogo + lujo + detalle) | **$0.13** |
-| Con foto en modelo | **$0.23** |
-| Con foto en modelo y video | **$0.28** |
+| Con foto en modelo | **$0.17** |
+| Con foto en modelo y video | **$0.22** |
 
 El detalle macro es gratis. El paso de nitidez cuesta $0.05 en vez de $0.02 si tiene que usar el respaldo Clarity, y $0 si se salta.
 
@@ -155,7 +156,7 @@ Todo el texto sale de `unistudio/src/lib/i18n/pipelines/jewelry.ts`, ES y EN con
 | "En modelo" da HTTP 400 | Sub-tipo no soportado | Ya arreglado para los 7. Si vuelve a pasar, revisá que `VALID_TYPES` en `/api/jewelry-tryon` siga sincronizado con `JewelrySubType` |
 | La joya cambia de color en la escena de lujo | Kontext reinterpretó la pieza (pasa con fotos de bajo contraste) | El aviso ámbar del chequeo de identidad lo señala. Rehacé el paso — varía entre intentos |
 | El detalle macro apunta al lugar equivocado | El paso 1 dejó fondo pegado a la pieza | Rehacé el paso 1; el macro se recalcula solo |
-| "En modelo" o "Escala" muestran otra pieza, o joyas de más | Kontext redibuja la joya; empeoraba porque la persona se generaba **con joyas propias** y siempre mujer | Desde 2026-12-22: la persona sigue a `publico` (si la ficha no lo trae, el paso le pregunta a Vision en el momento con `/api/jewelry-prompts` modo `audience`); el "sin joyas" va en `clothing`, no al final del prompt; y el chequeo de identidad con `onModel` marca en rojo joyas de más y cambios de grosor. Kontext igual puede cambiar la pieza — rehacé el paso |
+| "En modelo" o "Escala" muestran otra pieza, o joyas de más | Era el diseño en dos tiempos: una modelo inventada (con joyas propias) + Kontext poniendo la pieza | Desde 2026-12-22 ([ADR-0017](../decisions/0017-joyeria-en-modelo-por-referencia.md)) la persona se genera **ya llevando la pieza**, con la foto real como referencia (nano-banana). El género lo decide Vision (`publico`; si la ficha no lo trae, `/api/jewelry-prompts` modo `audience`). Si un dije chico sale suavizado, el chequeo de identidad (`onModel`) lo marca en rojo: rehacé el paso |
 | Toda la serie muestra una pieza algo distinta a la foto | El paso "Limpiar foto" (Kontext) regenera la imagen entera aunque no haya texto | Desde 2026-12-22 se salta si Vision dice `texto_superpuesto: false`. Si la ficha es vieja, tocá "Reanalizar" |
 | El video falla | La escena de lujo no salió | Aceptá primero el paso 4; el video se arma sobre esa foto |
 | El recorte se come parte de la cadena | Fondo cargado o poca luz | Foto sobre fondo liso y contrastante |
@@ -172,8 +173,7 @@ Todo el texto sale de `unistudio/src/lib/i18n/pipelines/jewelry.ts`, ES y EN con
 | `upscale` | `/api/upscale` | 2x con `softFail` y respaldo Clarity |
 | `bg-generate` | `/api/bg-generate` | Packshot y escena de lujo |
 | `macro-crop` | `/api/macro-crop` | Detalle macro con píxeles reales |
-| `model-create` | `/api/model-create` | Modelo IA por parte del cuerpo |
-| `jewelry-tryon` | `/api/jewelry-tryon` | Colocación sobre la modelo |
+| `jewelry-tryon` | `/api/jewelry-tryon` | `mode: 'referencia'`: persona generada llevando la pieza (nano-banana → Seedream 4) |
 | `identity-check` | `/api/identity-check` | Aviso si la joya cambió |
 | `video` | `/api/video` | wan-2.2-fast sobre la escena de lujo |
 

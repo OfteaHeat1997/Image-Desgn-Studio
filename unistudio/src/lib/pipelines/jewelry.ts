@@ -148,35 +148,9 @@ export function withJewelryPreserve(prompt: string): string {
 export type JewelryAudience = 'hombre' | 'mujer' | 'unisex';
 
 /**
- * La persona del paso "En modelo" y de la foto de escala NO puede llevar joyas
- * propias. Verificado 2026-12-22 con una cadena curb de hombre: SeedDream
- * generó a la modelo ya con cadenita y dije, aretes y pulsera, y Kontext dejó
- * SUS joyas en vez de poner la cadena real — el control de identidad marcó
- * "cadena gruesa -> cadena delgada; sin colgante -> colgante añadido".
- * Una persona sin joyas no le da a Kontext nada que conservar.
- */
-export const NO_JEWELRY_ON_MODEL =
-  ', wearing absolutely NO jewelry at all: no necklace, no chain, no pendant, no earrings, ' +
-  'no rings, no bracelets, no watch, bare neck, bare ears, bare wrists and bare fingers';
-
-/** Género que pide /api/model-create según para quién es la pieza. */
-export function audienceToGender(publico: JewelryAudience | null | undefined): 'male' | 'female' {
-  return publico === 'hombre' ? 'male' : 'female';
-}
-
-/**
- * Las plantillas de `modelPrompt` están escritas para una mujer. Antes se
- * mandaban así para TODA pieza: una cadena de hombre salía en una modelo.
- * Para piezas de hombre se reescribe la persona; el encuadre (cuello, mano,
- * muñeca) no cambia, porque depende de la pieza, no de quién la lleva.
- */
-export function modelPromptFor(prompt: string, publico: JewelryAudience | null | undefined): string {
-  return genderizePrompt(prompt, publico) + NO_JEWELRY_ON_MODEL;
-}
-
-/**
- * Solo el cambio de persona, sin agregar nada. También se aplica a la dirección
- * de colocación que escribió Vision, que en trabajos viejos dice "woman".
+ * Adapta a un hombre la dirección de colocación que escribió Vision. Los
+ * prompts de trabajos analizados antes del 2026-12-22 dicen "woman" aunque la
+ * pieza sea de hombre, y van al editor por referencia (ADR-0017).
  */
 export function genderizePrompt(prompt: string, publico: JewelryAudience | null | undefined): string {
   let p = prompt;
@@ -197,19 +171,6 @@ export function genderizePrompt(prompt: string, publico: JewelryAudience | null 
       .replace(/\b(she|her)\b/gi, (m) => (m.toLowerCase() === 'she' ? 'he' : 'his'));
   }
   return p;
-}
-
-/**
- * Ropa de la persona para /api/model-create. Va en `clothing`, que entra en la
- * MITAD del prompt; `customDetails` va al final, donde pesa menos — por eso el
- * "sin joyas" solo al final no alcanzó y la modelo salió con aretes y pulseras.
- */
-export function modelClothingFor(publico: JewelryAudience | null | undefined): string {
-  const top =
-    publico === 'hombre'
-      ? 'a plain dark open-collar shirt'
-      : 'a plain simple top with an open neckline';
-  return `${top}, completely bare of jewelry and accessories: no earrings, no necklace, no bracelets, no rings, no watch`;
 }
 
 export function getJewelryConfig(subType: JewelrySubType): JewelryConfig {

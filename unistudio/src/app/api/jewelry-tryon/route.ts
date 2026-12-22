@@ -5,7 +5,12 @@
 // =============================================================================
 
 import { NextRequest, NextResponse } from 'next/server';
-import { applyJewelry, applyJewelryDisplay, JEWELRY_COSTS } from '@/lib/processing/jewelry';
+import {
+  applyJewelry,
+  applyJewelryDisplay,
+  applyJewelryByReference,
+  JEWELRY_COSTS,
+} from '@/lib/processing/jewelry';
 import { proxyReplicateUrl } from '@/lib/utils/image';
 import { saveJob } from '@/lib/db/persist';
 
@@ -28,7 +33,10 @@ const VALID_TYPES = [
   'sunglasses',
   'watch',
 ];
-const VALID_MODES = ['exhibidor', 'flotante', 'modelo'];
+// 'referencia' (ADR-0017): un editor con imagen de referencia genera la persona
+// YA llevando la pieza. No necesita modelImage.
+const VALID_MODES = ['exhibidor', 'flotante', 'modelo', 'referencia'];
+const VALID_AUDIENCES = ['hombre', 'mujer', 'unisex'];
 
 // B-5: Validate that a string is a usable image URL or data URI
 function isValidImageUrl(url: string): boolean {
@@ -47,6 +55,8 @@ export async function POST(request: NextRequest) {
     let featureDescriptor: string | undefined;
     let placementDirection: string | undefined;
     let negative: string | undefined;
+    let publico: string | undefined;
+    let scale = false;
 
     const contentType = request.headers.get('content-type') || '';
 
@@ -99,6 +109,8 @@ export async function POST(request: NextRequest) {
       featureDescriptor = body.featureDescriptor;
       placementDirection = body.placementDirection;
       negative = body.negative;
+      publico = body.publico;
+      scale = body.scale === true;
 
       // B-5: Validate that provided image strings are valid URLs or data URIs
       if (jewelryImage && !isValidImageUrl(jewelryImage)) {
@@ -142,10 +154,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const cost = JEWELRY_COSTS[type] ?? 0.05;
+    if (publico !== undefined && !VALID_AUDIENCES.includes(publico)) {
+      return NextResponse.json(
+        { success: false, error: `Invalid publico "${publico}". Use: ${VALID_AUDIENCES.join(', ')}.` },
+        { status: 400 },
+      );
+    }
+
+    let cost = JEWELRY_COSTS[type] ?? 0.05;
+    let provider = 'flux-kontext-pro';
     let resultUrl: string;
 
-    if (mode === 'exhibidor' || mode === 'flotante') {
+    if (mode === 'referencia') {
+      const ref = await applyJewelryByReference(jewelryImage, type, {
+        publico: publico as 'hombre' | 'mujer' | 'unisex' | undefined,
+        scale,
+        featureDescriptor,
+        placementDirection,
+        negative,
+      });
+      resultUrl = ref.url;
+      provider = ref.provider;
+      cost = ref.cost;
+    } else if (mode === 'exhibidor' || mode === 'flotante') {
       resultUrl = await applyJewelryDisplay(jewelryImage, type, mode, { metalType, finish });
     } else {
       // P-4: Pass bgStyle so the modelo prompt can include background instructions
@@ -166,15 +197,15 @@ export async function POST(request: NextRequest) {
 
     await saveJob({
       operation: 'jewelry-tryon',
-      provider: 'flux-kontext-pro',
-      inputParams: { type, mode, metalType, finish },
+      provider,
+      inputParams: { type, mode, metalType, finish, publico, scale },
       outputUrl: resultUrl,
       cost,
     });
 
     return NextResponse.json({
       success: true,
-      data: { url: proxyReplicateUrl(resultUrl), type, mode, cost },
+      data: { url: proxyReplicateUrl(resultUrl), type, mode, cost, provider },
     });
   } catch (error) {
     console.error('[API /jewelry-tryon] Error:', error);

@@ -61,10 +61,7 @@ import {
   featuresToSubType,
   SUB_TYPE_LABELS,
   withJewelryPreserve,
-  modelPromptFor,
   genderizePrompt,
-  modelClothingFor,
-  audienceToGender,
   type JewelrySubType,
 } from "@/lib/pipelines/jewelry";
 import {
@@ -122,19 +119,6 @@ const STEP_ICONS: Record<StepKey, React.ElementType> = {
  */
 const PACKSHOT_BG = "#F6F4F0";
 
-/**
- * Foto de escala: la pieza SOSTENIDA, no puesta.
- *
- * Es la toma que responde "¿de qué tamaño es?" — la duda que más devoluciones
- * genera. Una mano al lado da la referencia sin que la compradora tenga que
- * interpretar nada, y funciona igual para collar, pulsera o anillo, que es
- * justamente lo que forzar `type: "ring"` rompia.
- */
-const SCALE_DIRECTION =
-  "IGNORE the wearing instruction above. The piece is NOT worn: a hand " +
-  "holds it up between thumb and index finger, at true real-world scale next to " +
-  "the fingers, so its size is unmistakable. Show the hand and the piece only, " +
-  "plain neutral background, soft studio light, sharp focus on the piece.";
 
 const STEP_COST: Record<StepKey, number> = {
   clean: 0.04,
@@ -142,8 +126,8 @@ const STEP_COST: Record<StepKey, number> = {
   packshot: 0,
   luxury: 0.05,
   macro: 0,
-  model: 0.1,
-  scale: 0.1,
+  model: 0.04,
+  scale: 0.04,
   social: 0,
 };
 
@@ -158,8 +142,8 @@ const STEP_ENGINE: Record<StepKey, string> = {
   packshot: "sharp · sin IA",
   luxury: "sharp · sin IA",
   macro: "sharp · sin IA",
-  model: "SeedDream + Kontext",
-  scale: "SeedDream + Kontext",
+  model: "nano-banana · referencia",
+  scale: "nano-banana · referencia",
   social: "sharp + ffmpeg",
 };
 
@@ -1640,7 +1624,7 @@ export default function JewelryPipelinePage() {
             // se devuelve por no dimensionar bien el tamaño.
             // La persona sigue al PUBLICO de la pieza (Vision). Antes era
             // siempre una mujer: una cadena curb de hombre salia en una modelo.
-            // Y nunca lleva joyas propias — ver NO_JEWELRY_ON_MODEL.
+            // Y nunca lleva joyas propias — ver buildReferencePrompt.
             // Si la ficha no lo trae (trabajos analizados antes del 2026-12-22),
             // se le pregunta a Vision AHORA. Rehacer el paso sobre un trabajo
             // viejo volvia a sacar a una mujer con una cadena de hombre.
@@ -1665,76 +1649,35 @@ export default function JewelryPipelinePage() {
                 /* sin respuesta queda como antes (mujer) */
               }
             }
-            const modelPrompt = modelPromptFor(
-              key === "scale"
-                ? "elegant woman hand holding the piece between thumb and fingers, hand at natural scale, plain neutral background, soft studio light, commercial jewelry scale reference photography, sharp focus"
-                : config.modelPrompt,
-              publico,
-            );
-
-            const modelRes = await fetch("/api/model-create", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                gender: audienceToGender(publico),
-                ageRange: "26-35",
-                skinTone: "medium",
-                bodyType: "average",
-                // `pose` y `expression` son OBLIGATORIOS en /api/model-create.
-                // Faltaban, así que el paso moría con
-                // 'Missing required field "pose"' antes de generar nada — esa
-                // era la causa real de "en la modelo no funciona".
-                pose: "standing",
-                expression: "natural",
-                clothing: modelClothingFor(publico),
-                customDetails: modelPrompt,
-              }),
-              signal,
-            });
-            const modelData = await safeJson(modelRes);
-            const modelPhotoUrl = pickUrl(modelData.data);
-            if (!modelData.success || !modelPhotoUrl) return fail(modelData.error);
-            const modelCost = modelData.cost ?? 0.055;
-
+            // UNA SOLA LLAMADA, POR REFERENCIA (ADR-0017). Antes: model-create
+            // inventaba una modelo (con joyas propias) y Kontext intentaba
+            // ponerle la pieza desde un compuesto — adelgazaba la cadena,
+            // inventaba grabados, dejaba los aretes de la modelo. Ahora un
+            // editor con la foto real como referencia genera la persona YA
+            // llevando la pieza.
             const tryonRes = await fetch("/api/jewelry-tryon", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                modelImage: modelPhotoUrl,
                 jewelryImage: jewelryUrl,
-                // La foto de escala va contra una mano, pero forzar type:"ring"
-                // era un error: el prompt de "ring" pide ponerla EN EL DEDO, asi
-                // que a un collar le pedia lo imposible y Kontext resolvia
-                // inventando un anillo. La pieza se SOSTIENE, no se calza — eso
-                // va por `placementDirection`, que se agrega al prompt.
                 type: job.subType,
-                mode: "modelo",
+                mode: "referencia",
+                publico,
+                // La foto de escala SOSTIENE la pieza en la mano, no la calza.
+                scale: key === "scale",
                 featureDescriptor: descriptor ?? undefined,
-                // El prompt de colocacion de Vision va al TRY-ON, que es quien
-                // pone la joya sobre el cuerpo. Se estaba mandando a
-                // model-create, o sea describiendo a la modelo en vez de dirigir
-                // la colocacion: la direccion se perdia.
                 placementDirection:
-                  key === "scale"
-                    ? SCALE_DIRECTION
-                    : job.prompts?.model
-                      ? genderizePrompt(job.prompts.model, publico)
-                      : undefined,
+                  key === "scale" || !job.prompts?.model
+                    ? undefined
+                    : genderizePrompt(job.prompts.model, publico),
                 negative: job.prompts?.negative,
               }),
               signal,
             });
             const tryonData = await safeJson(tryonRes);
             const url = pickUrl(tryonData.data);
-            if (!tryonData.success || !url) {
-              patchStep(jobId, key, {
-                status: "error",
-                error: humanizeError(tryonData.error),
-                cost: modelCost,
-              });
-              return false;
-            }
-            done(url, modelCost + (tryonData.cost ?? 0.05));
+            if (!tryonData.success || !url) return fail(tryonData.error);
+            done(url, tryonData.cost ?? 0.04);
             runIdentityCheck(jobId, key, jewelryUrl, url, true);
             return true;
           }

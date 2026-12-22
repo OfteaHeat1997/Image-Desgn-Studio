@@ -14,6 +14,8 @@
 import sharp from 'sharp';
 import { runModel, extractOutputUrl, ensureHttpUrl } from '@/lib/api/replicate';
 import { removeBgReplicate } from '@/lib/processing/bg-remove';
+import { runFal, uploadToFalStorage } from '@/lib/api/fal';
+import { urlToBuffer } from '@/lib/utils/image';
 
 // ---------------------------------------------------------------------------
 // Cost constants (USD per call)
@@ -501,4 +503,191 @@ export async function applyJewelryDisplay(
     .toBuffer();
 
   return `data:image/png;base64,${resultBuffer.toString('base64')}`;
+}
+
+
+// ===========================================================================
+// EN MODELO POR REFERENCIA (ADR-0017)
+// ===========================================================================
+// Kontext trabajaba en dos tiempos: SeedDream/Flux inventaba una modelo y
+// después Kontext intentaba "ponerle" la joya desde un compuesto lado a lado.
+// Medido 2026-12-22: la modelo venía con joyas propias, Kontext conservaba las
+// suyas, adelgazaba la cadena curb y le inventaba grabados a la pulsera; y la
+// persona era siempre una mujer.
+//
+// Un editor con imagen de referencia genera la persona YA llevando la pieza, en
+// una sola llamada. En la prueba (5 casos, mismas fotos del catálogo) nano-banana
+// reprodujo grosor, eslabón y placa; Seedream 4 edit fue el más fiel en un dije.
+// Se usa nano-banana y, si falla, Seedream 4.
+// ===========================================================================
+
+export const JEWELRY_REFERENCE_COSTS = {
+  'fal-ai/nano-banana/edit': 0.039,
+  'fal-ai/bytedance/seedream/v4/edit': 0.03,
+} as const;
+
+/** Qué parte del cuerpo y qué encuadre, por tipo de pieza. */
+const REFERENCE_FRAMING: Record<string, string> = {
+  necklace:
+    'upper-body photo from chin to mid-chest of {person} wearing it around the neck, the chain resting naturally on the collarbone',
+  rosary:
+    'upper-body photo from chin to mid-chest of {person} wearing it around the neck, the bead chain on the collarbone and the crucifix hanging at the center of the chest',
+  earrings:
+    'close-up three-quarter portrait of {person} with the ear fully visible, wearing the earrings on the earlobes',
+  studs:
+    'close-up three-quarter portrait of {person} with the ear fully visible, wearing the stud earrings on the earlobes',
+  hoops:
+    'close-up three-quarter portrait of {person} with the ear fully visible, wearing the hoop earrings on the earlobes',
+  ring: 'close-up photo of the relaxed hand of {person} wearing the ring on the ring finger',
+  bracelet: 'close-up photo of the wrist and hand of {person} wearing the bracelet on the wrist',
+  set: 'upper-body photo of {person} with neck and ears visible, wearing every piece of the set',
+  watch: 'close-up photo of the wrist of {person} wearing the watch',
+  sunglasses: 'head-and-shoulders portrait of {person} wearing the sunglasses',
+};
+
+export type JewelryAudienceWord = 'hombre' | 'mujer' | 'unisex';
+
+/**
+ * Prompt para el editor por referencia. Exportado para poder probarlo.
+ */
+export function buildReferencePrompt(opts: {
+  type: string;
+  publico?: JewelryAudienceWord | null;
+  scale?: boolean;
+  featureDescriptor?: string;
+  placementDirection?: string;
+  negative?: string;
+}): string {
+  const male = opts.publico === 'hombre';
+  const person = male ? 'a man' : 'a woman';
+  const clothing = male
+    ? 'a plain dark open-collar shirt'
+    : 'a plain simple top with an open neckline';
+  const framing = opts.scale
+    ? `close-up photo of the hand of ${person} holding the jewelry piece up between thumb and index finger, NOT wearing it, at true real-world scale next to the fingers so its size is unmistakable`
+    : (REFERENCE_FRAMING[opts.type] ?? REFERENCE_FRAMING.necklace).replace('{person}', person);
+
+  const parts = [
+    `Photorealistic commercial jewelry photo: ${framing}.`,
+    'The jewelry is EXACTLY the piece in the reference image — reproduce it identically: same metal colour, ' +
+      'same link or band type, same link THICKNESS and width, same length, same plate, clasp, stones and pendant. ' +
+      'Do not add a pendant, stones, engravings or text that the reference does not have, and do not drop any it has.',
+    opts.featureDescriptor ? `The piece is: ${opts.featureDescriptor}.` : '',
+    `The person wears ${clothing} and NO other jewelry at all: no earrings, no rings, no bracelets, no watch, no second chain — ONLY the reference piece.`,
+    // La direccion de Vision ya viene adaptada al genero desde el cliente.
+    opts.placementDirection && !opts.scale ? opts.placementDirection : '',
+    opts.negative ? `Avoid: ${opts.negative}.` : '',
+    'Ignore any display stand, card, packaging or text in the reference image. ' +
+      'Neutral light-gray studio background, soft studio light, natural skin texture, sharp focus on the jewelry. ' +
+      'One single photograph, no collage, no text, no watermark.',
+  ];
+  return parts.filter(Boolean).join(' ');
+}
+
+/**
+ * La referencia va sobre blanco, recortada a la pieza con un margen chico.
+ *
+ * NO se rellena hasta 3:4: probado 2026-12-22, nano-banana CONSERVA el relleno
+ * blanco y devolvía la foto con bandas blancas arriba y abajo. La proporción
+ * vertical se pide con `aspect_ratio`.
+ */
+async function prepareReference(jewelryImageUrl: string): Promise<string> {
+  const raw = await urlToBuffer(jewelryImageUrl);
+  let piece = await sharp(raw).flatten({ background: '#ffffff' }).png().toBuffer();
+  try {
+    piece = await sharp(piece).trim({ threshold: 10 }).png().toBuffer();
+  } catch {
+    /* imagen uniforme: se usa tal cual */
+  }
+  const meta = await sharp(piece).metadata();
+  const pad = Math.round(Math.max(meta.width ?? 0, meta.height ?? 0) * 0.06);
+  const jpg = await sharp(piece)
+    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: '#ffffff' })
+    .resize(1280, 1280, { fit: 'inside', withoutEnlargement: false })
+    .jpeg({ quality: 92 })
+    .toBuffer();
+  return uploadToFalStorage(jpg, 'image/jpeg', 'jewelry-reference.jpg');
+}
+
+/**
+ * Quita un marco blanco uniforme si el editor lo dejó. Medido 2026-12-22: aun
+ * sin relleno en la referencia, la foto de escala salió con un borde blanco
+ * fino. Solo actúa si el borde es casi blanco puro (el fondo pedido es gris
+ * claro, así que no se come la escena) y si de verdad había marco. Devuelve la
+ * misma URL si no hizo falta tocar nada.
+ */
+export async function removeWhiteFrame(url: string): Promise<string> {
+  const buf = await urlToBuffer(url);
+  const meta = await sharp(buf).metadata();
+  const W = meta.width ?? 0;
+  const H = meta.height ?? 0;
+  if (!W || !H) return url;
+  let trimmed: Buffer;
+  let info: sharp.OutputInfo;
+  try {
+    ({ data: trimmed, info } = await sharp(buf)
+      .trim({ background: '#ffffff', threshold: 8 })
+      .toBuffer({ resolveWithObject: true }));
+  } catch {
+    return url;
+  }
+  const lostW = 1 - info.width / W;
+  const lostH = 1 - info.height / H;
+  // Sin marco (o el "marco" es media foto, señal de que no era un marco).
+  if ((lostW < 0.01 && lostH < 0.01) || lostW > 0.25 || lostH > 0.25) return url;
+  const out = await sharp(trimmed)
+    .resize(W, H, { fit: 'cover', position: 'centre' })
+    .jpeg({ quality: 92 })
+    .toBuffer();
+  return uploadToFalStorage(out, 'image/jpeg', 'jewelry-on-model.jpg');
+}
+
+export async function applyJewelryByReference(
+  jewelryImageUrl: string,
+  type: string,
+  options: {
+    publico?: JewelryAudienceWord | null;
+    scale?: boolean;
+    featureDescriptor?: string;
+    placementDirection?: string;
+    negative?: string;
+  } = {},
+): Promise<{ url: string; provider: string; cost: number }> {
+  const refUrl = await prepareReference(jewelryImageUrl);
+  const prompt = buildReferencePrompt({ type, ...options });
+
+  const pick = (out: { images?: Array<{ url?: string }> }): string => {
+    const url = out?.images?.[0]?.url;
+    if (!url) throw new Error('El editor no devolvió imagen.');
+    return url;
+  };
+
+  try {
+    const out = await runFal('fal-ai/nano-banana/edit', {
+      prompt,
+      image_urls: [refUrl],
+      num_images: 1,
+      output_format: 'jpeg',
+      aspect_ratio: '3:4',
+    });
+    return {
+      url: await removeWhiteFrame(pick(out)),
+      provider: 'fal-ai/nano-banana/edit',
+      cost: JEWELRY_REFERENCE_COSTS['fal-ai/nano-banana/edit'],
+    };
+  } catch (err) {
+    console.warn('[jewelry] nano-banana falló, probando Seedream 4 edit:', err);
+    const out = await runFal('fal-ai/bytedance/seedream/v4/edit', {
+      prompt,
+      image_urls: [refUrl],
+      image_size: 'portrait_4_3',
+      num_images: 1,
+      enable_safety_checker: false,
+    });
+    return {
+      url: await removeWhiteFrame(pick(out)),
+      provider: 'fal-ai/bytedance/seedream/v4/edit',
+      cost: JEWELRY_REFERENCE_COSTS['fal-ai/bytedance/seedream/v4/edit'],
+    };
+  }
 }

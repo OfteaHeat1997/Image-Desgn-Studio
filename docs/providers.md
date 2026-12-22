@@ -60,7 +60,7 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 | 3. Upscale | Real-ESRGAN → Clarity (`softFail`) | $0.02 |
 | 4-5. Packshot + escena de lujo | `bg-generate` (Flux) | $0.05 c/u |
 | 6. Detalle macro | Sharp | $0 |
-| 7. En modelo | model-create + jewelry-tryon (Kontext) | $0.10 |
+| 7. En modelo + Foto de escala | **nano-banana** (`fal-ai/nano-banana/edit`, Gemini 2.5 Flash Image) con la foto real como referencia, una sola llamada; respaldo **Seedream 4 edit** ([ADR-0017](decisions/0017-joyeria-en-modelo-por-referencia.md)) | $0.039 c/u | ✅ PROBADO 2026-12-22 (§3.10) |
 | 8. Video | wan-2.2-fast | $0.05 |
 | 9. Kit Instagram | Sharp + **ffmpeg** | $0 |
 
@@ -246,6 +246,30 @@ Probado y **DESCARTADO** el mismo día: usar `seedream-v4-5` dentro de Uwear com
 
 **Diagnóstico rápido para la próxima vez:** si la Foto Frontal tarda más de 2 min y termina en SeedDream, abrir `https://unistudio.vercel.app/api/uwear-check` y mirar `generations[].status`. Si están en `Created`, revisar créditos en Uwear antes que el código.
 
+### 3.10 Joyería en modelo: Kontext inventaba la pieza (2026-12-22)
+
+**Antes:** `model-create` generaba una modelo (siempre mujer) y `jewelry-tryon` con Kontext Pro le "ponía" la joya desde un compuesto lado a lado. Medido en producción el mismo día con tres piezas de la usuaria:
+- **Cadena curb gruesa de hombre:** salió en una mujer, como cadenita fina con dije. La modelo venía de fábrica con aretes y pulsera.
+- **Pulsera de cadena dorada:** salió con grabados inventados, un anillo y aretes. El chequeo de identidad la marcó: "grabados agregados; anillo de oro con piedra".
+
+Pedir "sin joyas" por prompt a `model-create` **no alcanzó** (segunda vuelta, commit `911bd4a`).
+
+**Prueba** con fotos del catálogo (`unistyles-archive/images/Accesorrios`), la foto real como referencia y la persona generada **en la misma llamada**:
+
+| Pieza | nano-banana edit | Seedream 4 edit | Seedream 4.5 edit |
+|---|---|---|---|
+| Cadena fina eslabón plano (`20250627_102433`) | ✅ fiel, hombre, sin otras joyas | ✅ cerca | ❌ inventó una curb gruesa |
+| Pulsera plata malla + placa (`20250627_101911`) | ✅ fiel en grosor y placa | ⚠️ malla más gruesa | — |
+| Cadena con dije de ángel (`20250627_100253`) | ⚠️ dije suavizado | ✅ dije claro | — |
+
+Tiempo: 13–17 s (nano-banana y Seedream 4), 28–36 s (Seedream 4.5).
+
+Por la ruta real (`applyJewelryByReference`): pulsera en muñeca, pulsera sostenida (escala), cadena de ángel sostenida, candongas en mujer. **Todas con la pieza correcta, la persona del género correcto y sin joyas de más.** Dos defectos encontrados y corregidos:
+- Rellenar la referencia hasta 3:4 con blanco → nano-banana **conserva** el relleno (bandas blancas). Ahora se manda recortada y se pide `aspect_ratio: '3:4'`.
+- Aun así, una foto de escala salió con marco blanco fino. `removeWhiteFrame` lo recorta (solo si el borde es casi blanco puro y ocupa <25 %).
+
+**SIN VERIFICAR:** fotos de la usuaria en producción; piezas con piedras de color y sets.
+
 ## 4. Precios verificados (2026-08-14)
 
 ### Photoroom
@@ -272,6 +296,7 @@ Probado y **DESCARTADO** el mismo día: usar `seedream-v4-5` dentro de Uwear com
 | Try-on | **FASHN v1.6** | **$0.075** |
 | Try-on | **Uwear** | **~$0.20** ($0.10/crédito, pay-as-you-go, sin suscripción) |
 | Crear modelo IA | SeedDream | $0.055 |
+| Joyería en modelo (por referencia) | nano-banana edit (fal) | $0.039 (tarifa de fal, SIN VERIFICAR contra factura) |
 | Aislar | Grounded SAM | $0.01 |
 | Aislar | BiRefNet | ~$0.01 |
 | Fondo (estáticos, fast) | Flux | $0.003 |
@@ -337,6 +362,9 @@ Cuando Uwear falla, el `catch` solo hace `console.warn` → cae a SeedDream y **
 | Photoroom para **video** | ❌ No lo ofrece |
 | remove.bg / WithoutBG / Bria para joyería | ❌ Medidos y perdieron contra BiRefNet |
 | Clarity (o cualquier upscaler generativo) sobre un producto con etiqueta | ❌ Redibuja el texto ("ésika" → "6Biko", 2026-12-21). Para ganar detalle: foto oficial (§3.8) |
+| Joyería en modelo: crear una modelo y después ponerle la joya con Kontext Pro | ❌ La modelo trae joyas propias y Kontext adelgaza/inventa la pieza (§3.10, 2026-12-22) |
+| Seedream 4.5 edit para joyería en modelo | ❌ Convirtió una cadena fina en una curb gruesa (§3.10) |
+| Rellenar la referencia de nano-banana con blanco hasta la proporción | ❌ Devuelve la foto con bandas blancas (§3.10) |
 | Búsqueda de foto oficial con `effort: low` | ❌ 0 candidatas, frente a 3 con `medium` (2026-12-21) |
 
 ---
