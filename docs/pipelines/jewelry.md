@@ -87,11 +87,13 @@ Es la decisión de diseño más importante del pipeline. Una foto de detalle exi
 
 `/api/macro-crop` (módulo nuevo, `src/lib/processing/macro-crop.ts`) recorta **píxeles reales** del PNG ya aislado, con `sharp`:
 
-1. `trim()` quita el margen transparente.
-2. Se lee el canal alpha en una grilla de 64×64.
-3. Una **imagen integral** encuentra la ventana con más masa opaca — el dije de un collar, no un tramo fino de cadena.
-4. Los empates se rompen hacia la ventana más cercana al centro de masa. Sin esto, una pieza más chica que la ventana quedaba tirada en la esquina del encuadre.
+1. Una **máscara del producto**: el canal alpha si el recorte lo trae, o —si llegó aplanado sobre blanco, porque el proxy reencodea— la distancia al color de fondo medido en las esquinas.
+2. Si Vision eligió una zona (`/api/jewelry-prompts`, modo `macro-region`), se acepta solo si tiene ≥6 % de producto, y se **recentra sobre el centro de masa de la pieza dentro de esa zona**. Vision suele acertar el área pero dejar la cadena rozando un borde.
+3. Si no, una **imagen integral** sobre la máscara (64×64) encuentra la ventana con más producto; los empates se rompen hacia el centro de masa.
+4. **Tope de ampliación 2.5×.** Si el recorte es chico, se agranda el recorte (macro menos cerrado) y, si la foto fuente es chica, la salida sale más chica. Nunca se estiran píxeles 7×.
 5. `extract()` + `lanczos3` + `sharpen()` y compuesto sobre un fondo sobrio.
+
+Medido el 2026-12-22 con una cadena curb: la pieza llegó aplanada, Vision eligió una zona casi vacía y el recorte de ~200 px se amplió a 1400 px. Salió pixelado y con la cadena en el borde. La compuerta anterior (desviación estándar del gris) aceptaba cualquier zona con un poco de cadena, y el respaldo sin alpha recortaba el centro de la imagen, que en una cadena está vacío. Cubierto por `src/__tests__/lib/macro-crop.test.ts`.
 
 Costo: $0. Alucinación: cero.
 
@@ -153,6 +155,8 @@ Todo el texto sale de `unistudio/src/lib/i18n/pipelines/jewelry.ts`, ES y EN con
 | "En modelo" da HTTP 400 | Sub-tipo no soportado | Ya arreglado para los 7. Si vuelve a pasar, revisá que `VALID_TYPES` en `/api/jewelry-tryon` siga sincronizado con `JewelrySubType` |
 | La joya cambia de color en la escena de lujo | Kontext reinterpretó la pieza (pasa con fotos de bajo contraste) | El aviso ámbar del chequeo de identidad lo señala. Rehacé el paso — varía entre intentos |
 | El detalle macro apunta al lugar equivocado | El paso 1 dejó fondo pegado a la pieza | Rehacé el paso 1; el macro se recalcula solo |
+| "En modelo" o "Escala" muestran otra pieza | Kontext redibuja la joya; empeoraba porque la persona se generaba **con joyas propias** y siempre mujer | Desde 2026-12-22 la persona sigue a `publico` de la ficha (hombre/mujer) y se genera sin joyas. Kontext igual puede cambiar la pieza: el chequeo de identidad lo marca en rojo — rehacé el paso |
+| Toda la serie muestra una pieza algo distinta a la foto | El paso "Limpiar foto" (Kontext) regenera la imagen entera aunque no haya texto | Desde 2026-12-22 se salta si Vision dice `texto_superpuesto: false`. Si la ficha es vieja, tocá "Reanalizar" |
 | El video falla | La escena de lujo no salió | Aceptá primero el paso 4; el video se arma sobre esa foto |
 | El recorte se come parte de la cadena | Fondo cargado o poca luz | Foto sobre fondo liso y contrastante |
 

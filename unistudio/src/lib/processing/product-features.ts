@@ -104,6 +104,18 @@ export interface JewelryFeatures {
   cierre: string | null;
   /** Texto LITERAL grabado o legible en la pieza (ej "MOM Love"). */
   texto_grabado: string | null;
+  /**
+   * Para quién se diseñó la pieza. Antes el paso "En modelo" generaba SIEMPRE
+   * una mujer: una cadena curb gruesa de hombre salía puesta en una modelo
+   * (2026-12-22). Opcional porque fichas viejas en caché no lo traen.
+   */
+  publico?: 'hombre' | 'mujer' | 'unisex';
+  /**
+   * ¿Hay texto, precio o marca de agua SUPERPUESTO a la foto? Si no hay, el paso
+   * "Limpiar foto" no corre: Kontext regenera la imagen entera y redibujaba la
+   * pieza aunque no hubiera nada que borrar.
+   */
+  texto_superpuesto?: boolean;
 }
 
 export type ProductFeatures = LingerieFeatures | StaticProductFeatures | JewelryFeatures;
@@ -185,7 +197,12 @@ Responde SOLO con JSON válido:
   "tipo_cadena": string | null — "curb", "rolo", "snake", "figaro", "bolitas",
     "cubana", "veneciana"… null si la pieza no lleva cadena,
   "cierre": string | null — "mosquetón", "bisagra", "resorte", "tuerca", "gancho"… null si no se ve,
-  "texto_grabado": string | null — texto LITERAL legible en la pieza (ej "MOM Love"), null si no hay
+  "texto_grabado": string | null — texto LITERAL legible en la pieza (ej "MOM Love"), null si no hay,
+  "publico": "hombre" | "mujer" | "unisex" — para quién está diseñada la pieza según su estilo:
+    cadenas gruesas tipo curb/cubana/franco, esclavas anchas, anillos tipo sello → "hombre";
+    piezas delicadas, dijes de corazón, perlas, aretes colgantes → "mujer"; si no es claro → "unisex",
+  "texto_superpuesto": boolean — true SOLO si alguien PUSO ENCIMA de la foto un precio, un nombre,
+    una marca de agua o un sticker. El grabado de la pieza NO cuenta. Si la foto está limpia → false
 }`,
 };
 

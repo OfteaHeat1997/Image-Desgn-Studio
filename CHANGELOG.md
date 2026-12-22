@@ -1,5 +1,21 @@
 # UniStudio — Changelog
 
+## 2026-12-22 — Joyería: la pieza deja de cambiar en el macro, en modelo y en escala
+
+**Limpiar foto solo si hay texto.** Kontext regeneraba la foto entera aunque no hubiera nada
+que borrar, y los pasos siguientes heredaban una pieza redibujada. Vision ahora reporta
+`texto_superpuesto`; si es `false`, el paso se salta.
+
+**Detalle macro.** Máscara del producto que funciona con o sin alpha, la zona de Vision se
+recentra sobre la pieza y la ampliación tiene tope de 2.5× (antes ~7×, salía pixelado). Con
+pruebas en `macro-crop.test.ts`.
+
+**En modelo / Escala.** La persona sigue al público de la pieza (`publico` en la ficha de
+Vision: una cadena curb de hombre salía en una modelo) y se genera **sin joyas propias**. La
+modelo traía cadenita, aretes y pulsera, y Kontext conservaba las suyas. Kontext sigue siendo
+el que pone la joya, así que el chequeo de identidad puede seguir marcando cambios: sin probar
+todavía en producción con fotos reales.
+
 ## 2026-12-22 — Lencería: la Foto Frontal espera a Uwear
 
 **Causas medidas.** Uwear sin créditos y después con la cola de Qwen tardando 20-40 min por

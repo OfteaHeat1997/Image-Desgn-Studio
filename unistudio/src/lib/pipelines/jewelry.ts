@@ -145,6 +145,51 @@ export function withJewelryPreserve(prompt: string): string {
   return prompt + PRESERVE;
 }
 
+export type JewelryAudience = 'hombre' | 'mujer' | 'unisex';
+
+/**
+ * La persona del paso "En modelo" y de la foto de escala NO puede llevar joyas
+ * propias. Verificado 2026-12-22 con una cadena curb de hombre: SeedDream
+ * generó a la modelo ya con cadenita y dije, aretes y pulsera, y Kontext dejó
+ * SUS joyas en vez de poner la cadena real — el control de identidad marcó
+ * "cadena gruesa -> cadena delgada; sin colgante -> colgante añadido".
+ * Una persona sin joyas no le da a Kontext nada que conservar.
+ */
+export const NO_JEWELRY_ON_MODEL =
+  ', wearing absolutely NO jewelry at all: no necklace, no chain, no pendant, no earrings, ' +
+  'no rings, no bracelets, no watch, bare neck, bare ears, bare wrists and bare fingers';
+
+/** Género que pide /api/model-create según para quién es la pieza. */
+export function audienceToGender(publico: JewelryAudience | null | undefined): 'male' | 'female' {
+  return publico === 'hombre' ? 'male' : 'female';
+}
+
+/**
+ * Las plantillas de `modelPrompt` están escritas para una mujer. Antes se
+ * mandaban así para TODA pieza: una cadena de hombre salía en una modelo.
+ * Para piezas de hombre se reescribe la persona; el encuadre (cuello, mano,
+ * muñeca) no cambia, porque depende de la pieza, no de quién la lleva.
+ */
+export function modelPromptFor(prompt: string, publico: JewelryAudience | null | undefined): string {
+  let p = prompt;
+  if (publico === 'hombre') {
+    p = p
+      .replace(/manicured french-tip nails/gi, 'clean natural short nails')
+      .replace(/hair pulled back elegantly revealing/gi, 'short groomed hair revealing')
+      .replace(/hair styled up to reveal/gi, 'short groomed hair revealing')
+      .replace(/hair pulled back showing/gi, 'short groomed hair showing')
+      .replace(/hair pulled back revealing/gi, 'short groomed hair revealing')
+      .replace(/beautiful professional woman/gi, 'well-groomed professional man')
+      .replace(/beautiful woman/gi, 'well-groomed man')
+      .replace(/elegant professional woman/gi, 'professional man')
+      .replace(/elegant woman/gi, 'masculine man')
+      .replace(/\bwoman\b/gi, 'man')
+      .replace(/gracefully/gi, 'naturally')
+      .replace(/fashion photography/gi, "men's fashion photography");
+  }
+  return p + NO_JEWELRY_ON_MODEL;
+}
+
 export function getJewelryConfig(subType: JewelrySubType): JewelryConfig {
   switch (subType) {
     case 'earrings':

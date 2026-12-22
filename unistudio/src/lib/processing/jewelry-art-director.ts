@@ -126,6 +126,10 @@ LIFESTYLE / ON-MODEL: sirve para entender ESCALA y USO. Encuadre por tipo de pie
 · aretes → oreja, mandíbula y parte del rostro cuando corresponda
 · pulseras → muñeca y mano
 · anillos → mano y dedos
+La PERSONA corresponde al campo "publico" de la ficha: "hombre" → un hombre
+(nunca "woman"), "mujer" → una mujer, "unisex" o ausente → decidilo por el estilo
+de la pieza (una cadena gruesa curb/cubana es de hombre). La persona NO lleva
+ninguna otra joya: ni cadenas, ni aretes, ni anillos, ni pulseras, ni reloj.
 La joya conserva EXACTAMENTE diseño, tamaño relativo, grosor, piedras, color y
 estructura. La piel conserva textura natural: nada de retoque plástico ni piel
 de muñeca.

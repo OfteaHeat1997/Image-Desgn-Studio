@@ -61,6 +61,8 @@ import {
   featuresToSubType,
   SUB_TYPE_LABELS,
   withJewelryPreserve,
+  modelPromptFor,
+  audienceToGender,
   type JewelrySubType,
 } from "@/lib/pipelines/jewelry";
 import {
@@ -127,7 +129,7 @@ const PACKSHOT_BG = "#F6F4F0";
  * justamente lo que forzar `type: "ring"` rompia.
  */
 const SCALE_DIRECTION =
-  "IGNORE the wearing instruction above. The piece is NOT worn: an elegant hand " +
+  "IGNORE the wearing instruction above. The piece is NOT worn: a hand " +
   "holds it up between thumb and index finger, at true real-world scale next to " +
   "the fingers, so its size is unmistakable. Show the hand and the piece only, " +
   "plain neutral background, soft studio light, sharp focus on the piece.";
@@ -1414,6 +1416,16 @@ export default function JewelryPipelinePage() {
           case "clean": {
             const input = job.uploadedUrl;
             if (!input) return fail("Falta la subida");
+            // SIN TEXTO, NO SE LIMPIA. Kontext no borra: REGENERA la foto
+            // entera (a ~1MP). Corriendo siempre, redibujaba los eslabones y
+            // bajaba la resolucion aunque no hubiera nada que borrar, y los
+            // pasos 2-7 heredaban esa pieza inventada (2026-12-22, cadena curb).
+            // Solo se salta cuando Vision dijo explicitamente `false`: si el
+            // analisis fallo o es una ficha vieja, se limpia como antes.
+            if (job.features?.texto_superpuesto === false) {
+              patchStep(jobId, key, { status: "skipped", cost: 0, error: undefined });
+              return true;
+            }
             patchStep(jobId, key, { status: "processing", inputUrl: input, error: undefined });
             focusCard();
             const res = await fetch("/api/photo-clean", {
@@ -1624,16 +1636,22 @@ export default function JewelryPipelinePage() {
             // La foto de escala siempre va sobre una mano: es la referencia que
             // la compradora entiende sin pensar, y los anillos son lo que más
             // se devuelve por no dimensionar bien el tamaño.
-            const modelPrompt =
+            // La persona sigue al PUBLICO de la pieza (Vision). Antes era
+            // siempre una mujer: una cadena curb de hombre salia en una modelo.
+            // Y nunca lleva joyas propias — ver NO_JEWELRY_ON_MODEL.
+            const publico = job.features?.publico;
+            const modelPrompt = modelPromptFor(
               key === "scale"
                 ? "elegant woman hand holding the piece between thumb and fingers, hand at natural scale, plain neutral background, soft studio light, commercial jewelry scale reference photography, sharp focus"
-                : config.modelPrompt;
+                : config.modelPrompt,
+              publico,
+            );
 
             const modelRes = await fetch("/api/model-create", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                gender: "female",
+                gender: audienceToGender(publico),
                 ageRange: "26-35",
                 skinTone: "medium",
                 bodyType: "average",
