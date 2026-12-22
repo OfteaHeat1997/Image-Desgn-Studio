@@ -35,6 +35,32 @@ export async function GET() {
     } catch (e) {
       result.uwear_call_error = e instanceof Error ? e.message : String(e);
     }
+
+    // Ultimas generaciones: si quedan en "Pending"/"Processing" mucho tiempo, el
+    // problema es la cola de Uwear (o la cuenta), no UniStudio. Solo estados y
+    // fechas, sin URLs de imagen.
+    try {
+      const res = await fetch('https://api.uwear.ai/generations?items_per_page=8', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${uwearKey}` },
+      });
+      const text = await res.text().catch(() => '');
+      result.generations_status = res.status;
+      try {
+        const json = JSON.parse(text) as { data?: Array<Record<string, unknown>> };
+        result.generations = (json.data ?? []).map((g) => {
+          const out: Record<string, unknown> = {};
+          for (const [k, v] of Object.entries(g)) {
+            if (typeof v !== 'object' || v === null) out[k] = v;
+          }
+          return out;
+        });
+      } catch {
+        result.generations_body = text.slice(0, 500);
+      }
+    } catch (e) {
+      result.generations_error = e instanceof Error ? e.message : String(e);
+    }
   }
 
   return NextResponse.json(result, { status: 200 });
