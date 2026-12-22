@@ -137,7 +137,11 @@ export async function startUwearTryOn({
     // que un avatar fijo sirve tambien para la foto de espalda. Default 21663
     // ("Demo - Adult Woman - Latina"), acorde al catalogo de Unistyles.
     // Configurable con UWEAR_AVATAR_ID sin tocar codigo.
-    avatarId: Number(process.env.UWEAR_AVATAR_ID?.trim() || 21663),
+    // Vista trasera SIN avatar: con el avatar Uwear usa su foto upper_body_front
+    // y devuelve la vista de FRENTE aunque el prompt pida espalda (medido
+    // 2026-12-22, gen 1292244). De espaldas la cara no se ve, asi que la
+    // coherencia de identidad no se pierde.
+    avatarId: view === 'back' ? null : Number(process.env.UWEAR_AVATAR_ID?.trim() || 21663),
     artDirectionId: effectiveArtDir,
   });
 
