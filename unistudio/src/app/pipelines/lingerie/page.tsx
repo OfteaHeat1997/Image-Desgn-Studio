@@ -3601,31 +3601,35 @@ async function runStep(
     // morphing, identidad cambiando entre frames). Kling 2.6 lo acepta nativo.
     const negativePrompt = "doll-like, plastic skin, waxy face, morphing features, uncanny valley, flickering, identity change, distorted limbs, extra fingers, exaggerated motion, dance moves, jumping, duplicate, split screen";
 
-    const res = await fetch("/api/video", {
+    // Kling 2.6 Pro por COLA (2026-12-22): la cola de Kling paso de 64 s a mas
+    // de 5 min y /api/video moria en el tope de 300 s de Vercel ("Unexpected
+    // token 'A'... is not valid JSON"). El servidor encola y el navegador espera.
+    // NO mandar falImageUrl: es la FOTO ORIGINAL (copyright); se usa el try-on.
+    const startRes = await fetch("/api/video/async", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: abortSignal,
-      body: JSON.stringify({
-        imageUrl: modelVideoUrl,
-        // NO mandar falImageUrl: falUrl — falUrl es la FOTO ORIGINAL (copyright).
-        // La ruta de video, para fal, usa falImageUrl con prioridad sobre imageUrl,
-        // así que pasarlo hacía que el video saliera con la modelo de copyright en
-        // vez de la modelo IA + tu producto. Sin él, la ruta hace
-        // ensureFalAccessibleUrl(modelVideoUrl) y usa el try-on correcto.
-        // Kling 2.6 Pro (fal-ai/kling-video/v2.6/pro/image-to-video) — calidad
-        // cinematográfica para humanos. wan-2.2-fast es para productos y genera
-        // personas con look de muñeco / piel waxy / micro-expresiones erráticas.
-        provider: "kling-2.6",
-        duration: 5,
-        aspectRatio: "9:16",
-        prompt: fullPrompt,
-        negativePrompt,
-      }),
+      body: JSON.stringify({ imageUrl: modelVideoUrl, duration: 5, prompt: fullPrompt, negativePrompt }),
     });
-    const json = await res.json();
-    if (!json.success) throw new Error(json.error || "video failed");
-    // Costo: $0.07/s × 5s = $0.35 con kling-2.6.
-    return { resultUrl: json.data.url, cost: json.cost ?? 0.35 };
+    const startJson = await startRes.json().catch(() => null);
+    if (!startJson?.success) throw new Error(startJson?.error || `No se pudo encolar el video (${startRes.status}).`);
+    const { statusUrl, responseUrl, cost } = startJson.data as { statusUrl: string; responseUrl: string; cost?: number };
+    const q = `?status=${encodeURIComponent(statusUrl)}&response=${encodeURIComponent(responseUrl)}`;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      await new Promise((r) => setTimeout(r, 6000));
+      if (abortSignal?.aborted) throw new Error("Cancelado.");
+      let poll: { success?: boolean; error?: string; data?: { done?: boolean; url?: string } } | null = null;
+      try {
+        const pr = await fetch(`/api/video/async${q}`, { signal: abortSignal });
+        poll = await pr.json().catch(() => null);
+      } catch {
+        continue; // red caida un momento: seguir esperando
+      }
+      if (!poll) continue;
+      if (poll.success === false) throw new Error(poll.error || "Kling no pudo generar el video.");
+      if (poll.data?.done && poll.data.url) return { resultUrl: poll.data.url, cost: cost ?? 0.35 };
+    }
+    throw new Error("Kling tardó más de 20 minutos. Dale Reintentar.");
   }
 
   throw new Error(`Unknown step: ${stepId}`);

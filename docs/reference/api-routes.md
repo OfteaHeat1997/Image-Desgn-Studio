@@ -59,6 +59,7 @@
 | Ruta | Método | maxDuration | Qué hace |
 |---|---|---:|---|
 | `/api/video` | POST | 300 | Generación de video. 7 proveedores |
+| `/api/video/async` | POST, GET | 300 (default) | Kling 2.6 Pro por cola: POST encola en fal, GET consulta una vez. Lo usa el Video de la Modelo de lencería desde 2026-12-22, cuando la cola de Kling superó los 300 s |
 | `/api/video-enhance` | POST | 300 | Post-proceso del video generado |
 | `/api/avatar` | POST | 300 | Avatar que habla. 5 proveedores |
 | `/api/tts` | POST | 300 | Texto a voz. Edge TTS ($0) y Google Cloud |
