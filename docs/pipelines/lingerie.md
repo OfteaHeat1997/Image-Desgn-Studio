@@ -41,7 +41,7 @@ FOTO ORIGINAL (modelo vistiendo bra/panty/shapewear)
   Si ya existe modelo guardada para esta referencia (tabla AiModel) → skip este step
          |
          v
-[PASO 3] /api/tryon (provider:auto → SOLO Uwear desde 2026-12-22, sin respaldo; garmentType:bra|panty|shapewear)
+[PASO 3] /api/tryon/async (auto → FASHN v1.6 maskless sobre el avatar full_body_front, ADR-0015, 2026-12-22; Uwear/SeedDream solo a mano por /api/tryon)
   PRIMARIO: fal-ai/bytedance/seedream/v4/edit — editor multi-imagen.
     image_urls: [modelo IA (paso 2), prenda aislada (paso 1)]
     Prompt: "viste a esta persona con la prenda EXACTA de la 2ª imagen,
@@ -132,7 +132,7 @@ El pipeline rutea según `garmentType` detectado por `analyze-image` (Claude Vis
 | `/api/upload` | $0 |
 | `/api/bg-remove` (grounded_sam + composite) | ~$0.01 |
 | `/api/model-create` (SeedDream 4.5) | $0.055 — **$0 si reusa modelo guardada** |
-| `/api/tryon` (Uwear, único en `auto` desde 2026-12-22) | ~$0.20 |
+| `/api/tryon/async` (FASHN, default de la Foto Frontal desde 2026-12-22) | $0.075 |
 | `/api/inpaint` (flux-fill-pro, texturePreserve opcional) | ~$0.05 |
 | `/api/outpaint` (flux-fill-pro, photoFullBody) | $0.05 |
 | `/api/enhance` (Sharp) | $0 |

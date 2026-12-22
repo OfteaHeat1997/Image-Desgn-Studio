@@ -215,6 +215,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   seedream: "SeedDream",
   leffa: "Leffa",
   uwear: "Uwear",
+  fashn: "FASHN",
   kolors: "Kolors",
 };
 
@@ -259,7 +260,8 @@ const TRYON_PROVIDER_OPTIONS: { value: TryonProvider; label: string; hint: strin
   // FASHN bloquea ropa interior, Kolors e IDM-VTON inventan prendas genericas.
   // Tenerlas en la lista solo hacia perder tiempo y creditos probando caminos
   // que ya sabemos que fallan.
-  { value: "auto",     label: "Recomendado (Uwear)",  hint: "La opcion segura. Recibe la ficha del producto que Claude Vision saca de tu foto, asi que conserva el cierre y los paneles aunque sean del mismo color que la tela — clave en beige, blanco y nude. ~35 s." },
+  { value: "auto",     label: "Recomendado (FASHN)",  hint: "Viste el avatar de cuerpo entero con los pixeles REALES de tu prenda: conserva cierre, paneles y brillo, sin inventar. ~25 s · $0.075." },
+  { value: "fashn",    label: "FASHN — tu prenda real", hint: "Igual que Recomendado, elegido a mano." },
   { value: "uwear",    label: "Uwear — rapido",       hint: "Plataforma de moda: modelo mas realista y solo ~35 s. Usa SU propio avatar (siempre el mismo), no la modelo IA del paso anterior. ~$0.20." },
   // Leffa salio de la lista el 2026-12-21: fal.ai retiro el endpoint
   // (fal-ai/leffa/virtual-tryon → 404). Ver ADR-0014.
@@ -677,7 +679,7 @@ const STEP_DEFS: Omit<PipelineStep, "status" | "inputUrl" | "resultUrl" | "error
   // el tejido de la malla, la costura. Ni la frontal ni la de espalda lo muestran:
   // la frontal es plana y la de espalda esta lejos. Va entre las dos porque es la
   // misma modelo y la misma prenda, solo cambia el angulo de camara.
-  { id: "photoDetail",     label: "Foto Detalle (diagonal)", description: "Toma cercana en diagonal (3/4) para que se vea la textura real de la tela: brillo, tejido de la malla y costuras. Es la foto que convence de la calidad del producto.", icon: Sparkles, cost: "$0.20", enabled: true },
+  { id: "photoDetail",     label: "Foto Detalle (diagonal)", description: "Toma cercana en diagonal (3/4) para que se vea la textura real de la tela: brillo, tejido de la malla y costuras. Es la foto que convence de la calidad del producto. Corre con Uwear: apagada por defecto mientras la cola de Uwear esté trabada (2026-12-22).", icon: Sparkles, cost: "$0.20", enabled: false },
   { id: "photoFullBody",   label: "Foto Cuerpo Completo",    description: "Extiende el resultado del try-on hacia abajo con outpaint — misma cara y mismo bra real, agrega piernas + panty nude. NO regenera la modelo.", icon: User,      cost: "$0.05",  enabled: true  },
   { id: "productVideo",    label: "Video 360° del Producto", description: "Rotación 360° de la prenda aislada, estilo producto rotando (5s, 1:1)",     icon: Film,      cost: "$0.05",  enabled: true  },
   { id: "modelVideo",      label: "Video de la Modelo",      description: "Modelo vestida con la prenda, movimiento humano fotorealista (5s, 9:16). Provider premium Kling 2.6 Pro — apto para catálogo.",    icon: Film,      cost: "$0.35",  enabled: true  },
@@ -2598,6 +2600,12 @@ async function tryOnLeffaAsync(
  * pasos siguientes morian con "Falta la modelo IA" pidiendo algo que su proveedor
  * ni siquiera usa.
  */
+/** Avatar de sistema de Uwear (21663, "Adult Woman - Latina"), vista frontal de
+ *  cuerpo entero. Publico en el CDN de Uwear. Es la misma mujer de las fotos
+ *  de Uwear y de la Foto Espalda. */
+const AVATAR_FULL_BODY_FRONT_URL =
+  "https://d2b6oebulv3z4e.cloudfront.net/system/demo-avatars/v3/adult_woman_latina/full_body_front.png";
+
 function providerNeedsModelImage(provider?: TryonProvider): boolean {
   const p = provider ?? "auto";
   // "auto" SI necesita la modelo. Antes se la eximia junto con Uwear, y eso era
@@ -3273,6 +3281,27 @@ async function runStep(
       productType === "panty" ? "bottoms"
       : productType === "set" ? "one-pieces"
       : "tops";
+
+    // RECOMENDADO = FASHN SOBRE EL AVATAR DE CUERPO ENTERO (2026-12-22, ADR-0015).
+    // Uwear quedo trabado de su lado (generaciones en "Queued" sin procesar) y
+    // SeedDream redibuja la prenda (invento una cremallera en el bra 011473).
+    // FASHN v1.6 maskless sobre la foto full_body_front del avatar de Uwear
+    // (la misma mujer de las demas fotos) devolvio el bra real — ganchos al
+    // frente, paneles de malla, saten — en 24 s, medido en produccion.
+    // Con la foto de medio cuerpo (upper_body_front) FASHN responde
+    // "Failed to detect body pose": tiene que ser la de cuerpo entero.
+    if (!providerOverride || providerOverride === "auto" || providerOverride === "fashn") {
+      return await tryOnLeffaAsync(
+        AVATAR_FULL_BODY_FRONT_URL,
+        inputUrl,
+        category,
+        abortSignal,
+        false, // backView
+        false, // sideView
+        "fashn",
+      );
+    }
+
     // Refuse to run tryon without a separate model image — otherwise both
     // inputs become the same URL and Kolors produces garbage.
     if (!sharedModelUrl && providerNeedsModelImage(providerOverride)) {
@@ -3345,11 +3374,11 @@ async function runStep(
         // P1-1: respetar providerOverride si existe; sino default del flow.
         // Lencería → "auto" (ruta prueba SeedDream edit primero, cae a Kolors si
         // falla); no-lencería → IDM-VTON.
-        provider: providerOverride && providerOverride !== "auto"
-          ? providerOverride
-          : (isLingerieFlow ? "auto" : "idm-vton"),
+        // Aca solo llegan proveedores elegidos a mano: "auto" y "fashn" ya
+        // salieron por el camino de FASHN de arriba.
+        provider: providerOverride,
         // Forzar el proveedor elegido a mano para que la ruta no lo reemplace.
-        forceProvider: !!(providerOverride && providerOverride !== "auto"),
+        forceProvider: true,
         fashnMode,
         // Construcción real (Claude Vision) → ancla SeedDream al cierre/copas reales.
         garmentDescription,

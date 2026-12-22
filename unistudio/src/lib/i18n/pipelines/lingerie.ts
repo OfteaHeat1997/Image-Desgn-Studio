@@ -829,8 +829,12 @@ export const LINGERIE_PIPELINE_ES: LingeriePipelineCopy = {
   },
   tryonProviders: {
     auto: {
-      label: 'Recomendado (Uwear)',
-      hint: 'La opcion segura. Recibe la ficha del producto que Claude Vision saca de tu foto, asi que conserva el cierre y los paneles aunque sean del mismo color que la tela. Si Uwear falla, te muestra el error: no cae a otro proveedor que invente. ~35 s a ~4 min.',
+      label: 'Recomendado (FASHN)',
+      hint: 'Viste el avatar de cuerpo entero con los pixeles REALES de tu prenda: conserva cierre, paneles y brillo, sin inventar. ~25 s · $0.075.',
+    },
+    fashn: {
+      label: 'FASHN — tu prenda real',
+      hint: 'Igual que Recomendado, elegido a mano. ~25 s · $0.075.',
     },
     uwear: {
       label: 'Uwear — rapido',
@@ -1512,8 +1516,12 @@ export const LINGERIE_PIPELINE_EN: LingeriePipelineCopy = {
   },
   tryonProviders: {
     auto: {
-      label: 'Recommended (Uwear)',
-      hint: 'The safe option. It receives the product sheet Claude Vision extracts from your photo, so it keeps the closure and panels even when they match the fabric color. If Uwear fails, it shows you the error: it does not fall back to a provider that invents. ~35 s to ~4 min.',
+      label: 'Recommended (FASHN)',
+      hint: 'Dresses the full-body avatar with the REAL pixels of your garment: it keeps the closure, panels and sheen without inventing. ~25 s · $0.075.',
+    },
+    fashn: {
+      label: 'FASHN — your real garment',
+      hint: 'Same as Recommended, picked by hand. ~25 s · $0.075.',
     },
     uwear: {
       label: 'Uwear — fast',
