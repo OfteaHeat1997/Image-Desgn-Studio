@@ -32,7 +32,7 @@ async function probe(path: string, key: string) {
       headers: { Authorization: `Bearer ${key}` },
     });
     const body = await res.text().catch(() => '');
-    return { path, status: res.status, ok: res.ok, body: body.slice(0, 600) };
+    return { path, status: res.status, ok: res.ok, body: body.slice(0, path.startsWith('/models') ? 20000 : 600) };
   } catch (e) {
     return { path, error: e instanceof Error ? e.message : String(e) };
   }
