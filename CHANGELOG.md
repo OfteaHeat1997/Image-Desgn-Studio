@@ -1,5 +1,22 @@
 # UniStudio — Changelog
 
+## 2026-12-22 — Lencería: la Foto Frontal espera a Uwear
+
+**Causas medidas.** Uwear sin créditos y después con la cola de Qwen tardando 20-40 min por
+foto (`/api/uwear-check` ahora lista sus generaciones, `2cbeb7b`). Uwear sí entregaba, fiel al
+producto, pero la función de Vercel cortaba a los 300 s.
+
+**Uwear por cola** (`9efd724`, ADR-0016). `POST /api/tryon/uwear-async` encola y el navegador
+consulta cada 6 s hasta 45 min. "Recomendado" = Uwear. Probado en producción: encola y consulta.
+Falta ver una foto completa por este camino (la cola de Uwear sigue lenta).
+
+**FASHN como opción rápida** (`4218c5e`, `c3b14c0`). FASHN v1.6 sobre el avatar de cuerpo
+entero, ~30 s. Arreglado el bra que salía blanco: la prenda transparente no se aplanaba sobre
+blanco (verificado en producción: sale negro).
+
+**Sin respaldo que invente** (`999ec4d`). SeedDream ya no corre solo: había inventado una
+cremallera. **Foto Lateral y Foto Detalle apagadas** por defecto (`78a5347`, `4218c5e`).
+
 ## 2026-12-22 — Estáticos: perfumes con los colores de la marca y frasco apoyado en el piso
 
 **Escenas de color de la guía de fondos** (P01–P06). Antes los tres formatos salían en
