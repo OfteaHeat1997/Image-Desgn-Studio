@@ -43,6 +43,8 @@ export interface StartUwearTryOnParams {
   scenePrompt?: string;
   garmentBackUrl?: string;
   artDirectionId?: number | null;
+  /** Slug de modelo de Uwear. Sin el, UWEAR_MODEL_SLUG o Qwen Intimate. */
+  modelSlug?: string;
 }
 
 /** Registra la prenda en Uwear y pide la generacion. Devuelve el generationId. */
@@ -53,8 +55,10 @@ export async function startUwearTryOn({
   scenePrompt,
   garmentBackUrl,
   artDirectionId,
+  modelSlug: modelSlugParam,
 }: StartUwearTryOnParams): Promise<number> {
-  const modelSlug = process.env.UWEAR_MODEL_SLUG?.trim() || UWEAR_MODEL_SLUGS.qwenIntimate;
+  const modelSlug =
+    modelSlugParam?.trim() || process.env.UWEAR_MODEL_SLUG?.trim() || UWEAR_MODEL_SLUGS.qwenIntimate;
   const isQwen = modelSlug.startsWith('qwen');
   const noun = GARMENT_NOUN[(garmentType ?? '').toLowerCase()] ?? 'garment';
 

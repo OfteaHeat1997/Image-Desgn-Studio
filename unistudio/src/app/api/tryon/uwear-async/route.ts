@@ -27,6 +27,8 @@ export const POST = withApiErrorHandler('tryon-uwear-async', async (request: Nex
     scenePrompt?: string;
     garmentBackUrl?: string;
     artDirectionId?: number | null;
+    /** Slug de modelo de Uwear (p. ej. 'seedream-v5-5-edit'). Solo [a-z0-9-]. */
+    modelSlug?: string;
   };
   const missing = requireFields(body, ['garmentImage']);
   if (missing) return missing;
@@ -44,6 +46,7 @@ export const POST = withApiErrorHandler('tryon-uwear-async', async (request: Nex
     scenePrompt: body.scenePrompt,
     garmentBackUrl,
     artDirectionId: body.artDirectionId,
+    modelSlug: body.modelSlug && /^[a-z0-9-]{2,60}$/.test(body.modelSlug) ? body.modelSlug : undefined,
   });
   return NextResponse.json({ success: true, data: { generationId, provider: 'uwear' } });
 });
