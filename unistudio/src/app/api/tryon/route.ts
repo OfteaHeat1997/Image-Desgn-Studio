@@ -27,7 +27,6 @@ const PROVIDER_COSTS: Record<string, number> = {
   seedream: 0.03,
   leffa: 0.04,
   uwear: 0.2,
-  'uwear-seedream': 0.2,
 };
 
 // Human-readable noun per garment type — used in the SeedDream edit prompt so
@@ -253,9 +252,9 @@ async function tryOnUwear(
   // Art Direction de Uwear (preset editorial de luz/escena/color). Opcional: si es
   // null/undefined, Uwear genera sin art direction = comportamiento actual.
   artDirectionId?: number | null,
-  /** Tope de espera TOTAL (Qwen + respaldo SeedDream 4.5 dentro de Uwear). */
-  pollTimeoutMs = 260_000,
-): Promise<{ url: string; model: 'qwen' | 'seedream' }> {
+  /** Tope de espera del polling. Default del cliente: 270s (Uwear elegido a mano). */
+  pollTimeoutMs?: number,
+): Promise<string> {
   // Qwen Intimate ('qwen-rapid-aio-v23') por DEFAULT: es el modelo de Uwear
   // ESPECIALISTA en lencería/intimates (mejor fidelidad de satén y cierre). Requiere
   // empresa verificada — la cuenta de Unistyles YA está verificada (jun-2025), así que
@@ -308,16 +307,14 @@ async function tryOnUwear(
     artDirectionId ?? (Number.isFinite(envArtDirNum) ? envArtDirNum : null);
 
   // Qwen Intimate only supports 768X1024 / 1024X1280 and 1 ref; SeedDream supports 2K + aspect ratios.
-  const generate = (slug: string) => {
-    const qwen = slug.startsWith('qwen');
-    return createUwearGeneration({
+  const generationId = await createUwearGeneration({
     clothingItemId,
-    modelSlug: slug,
+    modelSlug,
     prompt,
     numImages: 1,
     camera: 'auto',
-    aspectRatio: qwen ? undefined : '3:4',
-    resolution: qwen ? '1024X1280' : '2K',
+    aspectRatio: isQwen ? undefined : '3:4',
+    resolution: isQwen ? '1024X1280' : '2K',
     // AVATAR FIJO = MISMA MODELO EN TODO EL CATALOGO.
     // Uwear no viste la modelo que le pasamos: castea la SUYA a partir de la
     // prenda. Con avatarId:null eso significaba una mujer distinta en cada paso
@@ -332,36 +329,8 @@ async function tryOnUwear(
     avatarId: Number(process.env.UWEAR_AVATAR_ID?.trim() || 21663),
     artDirectionId: effectiveArtDir,
   });
-  };
 
-  // QWEN PRIMERO, CON VENTANA CORTA; SI NO ENTREGA, SEEDDREAM 4.5 DENTRO DE UWEAR.
-  // 2026-12-22, visto en GET /generations de Uwear: las generaciones de Qwen
-  // Intimate quedaban en "Created"/"Queued" mas de 10 min (una espero 4 min
-  // solo para entrar a la cola) y la de ayer termino en "Generation provider
-  // could not complete the request" a los 24 min. El cuello es el proveedor de
-  // Qwen del lado de Uwear, no UniStudio. Sano, Qwen tarda ~30-60s, asi que
-  // 75s alcanzan cuando funciona; si no, se pide la misma foto con SeedDream
-  // 4.5 en Uwear (mismo clothing item, avatar y ficha) en vez de caer al
-  // SeedDream de fal, que redibuja la prenda sin ficha ni avatar.
-  const start = Date.now();
-  if (isQwen) {
-    const qwenWindow = Math.min(75_000, Math.floor(pollTimeoutMs / 2));
-    const qwenId = await generate(modelSlug);
-    try {
-      const url = await pollUwearGeneration(qwenId, { timeoutMs: qwenWindow });
-      return { url, model: 'qwen' };
-    } catch (err) {
-      console.warn('[tryon:uwear] Qwen no entrego, pido SeedDream 4.5 en Uwear:', err instanceof Error ? err.message : err);
-    }
-    const remaining = pollTimeoutMs - (Date.now() - start);
-    if (remaining < 30_000) throw new Error('Uwear: Qwen no entrego y no queda tiempo para el respaldo.');
-    const sdId = await generate(UWEAR_MODEL_SLUGS.seedream);
-    const url = await pollUwearGeneration(sdId, { timeoutMs: remaining - 5_000 });
-    return { url, model: 'seedream' };
-  }
-  const genId = await generate(modelSlug);
-  const url = await pollUwearGeneration(genId, { timeoutMs: pollTimeoutMs });
-  return { url, model: modelSlug.startsWith('seedream') ? 'seedream' : 'qwen' };
+  return await pollUwearGeneration(generationId, pollTimeoutMs ? { timeoutMs: pollTimeoutMs } : {});
 }
 
 /**
@@ -509,8 +478,8 @@ async function smartTryOn(
         // 300s de Vercel y la respuesta era la pagina de error en texto. Medido
         // 2026-12-21: Uwear agoto los 270s sin terminar. Con 170s queda margen
         // para que SeedDream o Kolors entreguen. Uwear sano tarda ~35s.
-        const uw = await tryOnUwear(garmentImage, category, garmentType, garmentDescription, scenePrompt, undefined, artDirectionId, UWEAR_AUTO_POLL_MS);
-        return { url: uw.url, provider: uw.model === 'seedream' ? 'uwear-seedream' : 'uwear' };
+        const url = await tryOnUwear(garmentImage, category, garmentType, garmentDescription, scenePrompt, undefined, artDirectionId, UWEAR_AUTO_POLL_MS);
+        return { url, provider: 'uwear' };
       } catch (err) {
         console.warn(
           '[tryon] Uwear failed for intimate garment, falling back to SeedDream:',
@@ -686,11 +655,7 @@ export async function POST(request: NextRequest) {
           // Uwear casts its own model → it ignores httpModelImage and uses the
           // garment image(s) to register a clothing item, then generates a model.
           // Pass the real front + (optional) back photo for max fidelity.
-          {
-            const uw = await tryOnUwear(httpGarmentImage, category, garmentType, garmentDescription, scenePrompt, garmentBackUrl, artDirectionId);
-            resultUrl = uw.url;
-            usedProvider = uw.model === 'seedream' ? 'uwear-seedream' : 'uwear';
-          }
+          resultUrl = await tryOnUwear(httpGarmentImage, category, garmentType, garmentDescription, scenePrompt, garmentBackUrl, artDirectionId);
           break;
         default:
           return NextResponse.json(

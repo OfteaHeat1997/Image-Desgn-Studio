@@ -215,8 +215,6 @@ const PROVIDER_LABELS: Record<string, string> = {
   seedream: "SeedDream",
   leffa: "Leffa",
   uwear: "Uwear",
-  // Qwen de Uwear no entrego y Uwear genero con SeedDream 4.5 (mismo avatar y ficha).
-  "uwear-seedream": "Uwear · SeedDream",
   kolors: "Kolors",
 };
 
