@@ -32,6 +32,9 @@ import {
   getAdaptiveBgConfig,
   classifyProductTone,
   type ProductTone,
+  PERFUME_SCENES,
+  PERFUME_SCENE_IDS,
+  isPerfumeSceneId,
   PRODUCT_TYPE_LABELS,
   BRAND_LABELS,
   STATIC_PRODUCT_ENHANCE_NORMALIZE,
@@ -1135,7 +1138,9 @@ export default function StaticProductPipelinePage() {
   };
 
   const processJob = async (job: Job): Promise<void> => {
-    const config = getAdaptiveBgConfig(job.productType, job.brand);
+    // Escena de la guía elegida a mano (P01–P06): manda en los 3 formatos.
+    const guideScene = isPerfumeSceneId(job.sceneOverride) ? job.sceneOverride : null;
+    const config = getAdaptiveBgConfig(job.productType, job.brand, undefined, guideScene);
     let currentUrl: string;
     let totalCost = 0;
 
@@ -1237,11 +1242,11 @@ export default function StaticProductPipelinePage() {
         updateStep(job.id, "normalize", { status: "done", resultUrl: currentUrl, cost: 0 });
       }
 
-      // 3b. Tono del envase (sin IA, en el navegador): un frasco NEGRO sobre la
-      // escena negra Nocturne pierde el borde → se elige la receta de contraste.
+      // 3b. Tono del envase (sin IA, en el navegador): decide qué escena de color
+      // de la guía va en cada formato (un frasco negro nunca sobre Noir Gold).
       const tone = await measureProductTone(currentUrl);
       if (tone) {
-        Object.assign(config, getAdaptiveBgConfig(job.productType, job.brand, tone));
+        Object.assign(config, getAdaptiveBgConfig(job.productType, job.brand, tone, guideScene));
         updateJob(job.id, { productTone: tone });
       }
 
@@ -1265,7 +1270,7 @@ export default function StaticProductPipelinePage() {
         if (detectedBrand && detectedBrand !== job.brand) {
           brandUpdate.brand = detectedBrand;
           // Re-derivar config porque cambió la marca
-          const newConfig = getAdaptiveBgConfig(job.productType, detectedBrand, tone ?? undefined);
+          const newConfig = getAdaptiveBgConfig(job.productType, detectedBrand, tone ?? undefined, guideScene);
           // Actualizar el config local también para que el resto del flow lo vea
           Object.assign(config, newConfig);
         }
@@ -1555,7 +1560,12 @@ export default function StaticProductPipelinePage() {
       toast.error(sp.messages.noImageAvailable);
       return;
     }
-    const config = getAdaptiveBgConfig(job.productType, job.brand, job.productTone);
+    const config = getAdaptiveBgConfig(
+      job.productType,
+      job.brand,
+      job.productTone,
+      isPerfumeSceneId(job.sceneOverride) ? job.sceneOverride : null,
+    );
     // Igual que en processJob: si hay escena manual, esa escena manda.
     const manualScene = findScenePreset(job.sceneOverride);
     if (manualScene) {
@@ -1850,7 +1860,12 @@ export default function StaticProductPipelinePage() {
 
             <div className="grid grid-cols-1 gap-3">
               {jobs.map((job) => {
-                const cfg = getAdaptiveBgConfig(job.productType, job.brand, job.productTone);
+                const cfg = getAdaptiveBgConfig(
+                  job.productType,
+                  job.brand,
+                  job.productTone,
+                  isPerfumeSceneId(job.sceneOverride) ? job.sceneOverride : null,
+                );
                 return (
                   <div
                     key={job.id}
@@ -2047,6 +2062,15 @@ export default function StaticProductPipelinePage() {
                           className="w-full rounded border border-white/10 bg-white/[0.04] px-2 py-1.5 text-xs text-white disabled:opacity-50"
                         >
                           <option value="auto">{sp.job.sceneAuto}</option>
+                          {job.productType === "perfume" && (
+                            <optgroup label={sp.job.sceneGuideGroup}>
+                              {PERFUME_SCENE_IDS.map((id) => (
+                                <option key={id} value={id}>
+                                  {id} · {PERFUME_SCENES[id].name}
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
                           {(["lujo", "natural", "lifestyle", "romantico", "editorial", "studio"] as SceneCategory[]).map((cat) => {
                             const presets = getScenePresetsForType(job.productType).filter((p) => p.category === cat);
                             if (presets.length === 0) return null;
@@ -2059,10 +2083,23 @@ export default function StaticProductPipelinePage() {
                             );
                           })}
                         </select>
-                        {job.sceneOverride && (
-                          <p className="mt-1 text-[10px] text-muted leading-tight">
-                            {findScenePreset(job.sceneOverride)?.description}
-                          </p>
+                        {isPerfumeSceneId(job.sceneOverride) ? (
+                          <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted leading-tight">
+                            {PERFUME_SCENES[job.sceneOverride].palette.map((hex) => (
+                              <span
+                                key={hex}
+                                className="inline-block h-3 w-3 flex-shrink-0 rounded-full border border-white/20"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                            <span>{PERFUME_SCENES[job.sceneOverride].bestFor}</span>
+                          </div>
+                        ) : (
+                          job.sceneOverride && (
+                            <p className="mt-1 text-[10px] text-muted leading-tight">
+                              {findScenePreset(job.sceneOverride)?.description}
+                            </p>
+                          )
                         )}
                       </div>
 

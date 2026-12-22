@@ -55,27 +55,44 @@ Los formatos de color comparten el SKU/seed. **Excepción, perfumes (2026-12-21)
 
 Paleta **verificada el 2026-12-21** contra el código de la web de Unistyles (`services/frontend/src/styles/main.css`, rama `fix/auditoria-oct2026`): carbón `#1A1A1A`, oro `#C5A55A` (solo acento), blanco cálido `#FAF8F5`, crema arena `#F3EDE6`, azul marino `#1F3347`. Tipografías de la web: Playfair Display (títulos) e Inter (texto). La provisional del dossier (`#0B0B0B` / `#C9A24D` / `#F5F1EA`) era casi idéntica. Vive en `UNISTYLES_BRAND_PROFILE` (`src/lib/pipelines/static-product.ts`). Solo dirige el fondo: nunca recolorea el producto.
 
-| Output | Receta | Escena | Layout (x · base y · máx. ancho × alto) | Sombra |
-|---|---|---|---|---|
-| `white` 1:1 | — (Sharp) | `#FFFFFF` exacto, sin IA | 0.50 · 0.87 · 0.82 × 0.82 | No (existe el paso opt-in "sombra") |
-| `adaptive` 1:1 | `ivory-sweep.catalog.v1` | Barrido marfil mate, luz arriba-izquierda | 0.50 · 0.82 · 0.76 × 0.68 | Contacto + proyectada |
-| `hero` 4:5 | `nocturne.hero.v1` | Piedra negra mate, roce champán arriba-izquierda | 0.64 · 0.82 · 0.46 × 0.58 (x 0.08–0.40 libre para texto) | Contacto + proyectada |
-| `vertical` 9:16 | `ivory-alcove.social.v1` | Yeso marfil con nicho en arco al borde derecho | 0.47 · 0.73 · 0.63 × 0.42 (arriba 17 % y abajo 20 % libres) | Contacto + proyectada |
+**Escenas de color de la guía (2026-12-22).** Fuente: *"Branded product photography — AI Background Guide"* (UniStudio, 2026-12), pp. 6–11 y 54–58. Antes los tres formatos salían en marfil/beige. Ahora cada formato usa una escena distinta de la guía (`PERFUME_SCENES` en `src/lib/pipelines/static-product.ts`):
 
-**Escena de contraste según el tono del envase** (2026-12-21, sin IA): después de normalizar, el navegador mide el recorte con `classifyProductTone`. Cuenta los píxeles opacos con luminancia < 0.25 (oscuros) y > 0.75 (claros); un extremo gana si reúne ≥ 55 %.
-- Envase **oscuro** (ej. Vibranza, frasco negro): el hero Nocturne pasa a `ivory-stone.hero.v1` (piedra marfil + roce champán), porque negro sobre negro pierde el borde.
-- Envase **claro/transparente**: el catálogo marfil pasa a `slate-sweep.catalog.v1` (pizarra), la contraparte del dossier.
-- Tono medio o no medible: recetas por defecto.
+| Escena | Paleta | Materiales | Para qué envases (guía) |
+|---|---|---|---|
+| P01 Signature Travertine | `#FAF8F5` `#E6DED8` `#DDD4CB` | Plataforma de travertino, pared de yeso | Frascos rojos o de color intenso |
+| P02 Noir Gold | `#1A1A1A` `#3A3F45` `#C5A55A` | Fondo carbón, mesa de basalto, filo champán | Frascos ámbar, claros o transparentes |
+| P03 Caribbean Emerald | `#1B4D4F` `#F3EDE6` `#C5A55A` | Pared teal, piso de piedra caliza crema | Rosados, ámbar, crema; campaña |
+| P04 Champagne Silk | `#FAF8F5` `#F3EDE6` `#EDD9A3` | Mesa crema, tela champán al fondo | Perlados, rosa pálido |
+| P05 Island Light | `#FAF8F5` `#DDD4CB` `#24635F` | Yeso marfil, repisa de piedra, sombra de palmera teal | Fragancias frescas |
+| P06 Sculptural Gallery | `#E6DED8` `#F3EDE6` `#6B6560` | Arcos taupe, plinto bajo | Frascos cuadrados o escultóricos |
+
+Reparto automático según el tono del envase (`classifyProductTone`, sin IA; regla de la guía p.54: oscuro → fondo claro cálido, claro → carbón o teal):
+
+| Tono | Catálogo 1:1 | Hero 4:5 | Vertical 9:16 |
+|---|---|---|---|
+| Oscuro (ej. Vibranza) | P01 | P03 | P05 |
+| Claro / transparente | P01 | P02 | P03 |
+| Medio o no medible | P01 | P03 | P06 |
+
+En el selector "Escena del fondo" (solo perfumes) se puede elegir una de las seis a mano; entonces esa escena manda en los tres formatos, cada uno con su layout. El blanco `white` 1:1 sigue siendo `#FFFFFF` exacto con Sharp, sin IA.
+
+Cambios respecto al texto de la guía, medidos el 2026-12-22 con Vibranza Addiction (Flux Schnell, seed 10000):
+- P03 dice "floor" en vez de "ledge": con "ledge" Flux dibujó una repisa flotante angosta y el frasco quedó apoyado en ella.
+- P04 dice "linen" en vez de "satin", y no va en el vertical por defecto: P04 en 9:16 falló dos veces ("Unable to extract URL", también con seed 10001). En 1:1, o con seed 777, salió bien. El reintento ahora usa otro seed.
+- Sin "no text" ni hex (reglas de prompt de abajo).
+
+Layouts (x · base y de respaldo · máx. ancho × alto): catálogo 0.50 · 0.80 · 0.76 × 0.66; hero 0.64 · 0.82 · 0.46 × 0.58 (x 0.08–0.40 libre para texto); vertical 0.50 · 0.80 · 0.63 × 0.42. Los tres usan `anchor: 'detect'`.
 
 **Cómo se coloca el producto** (`composeWithLayout` en `src/lib/processing/bg-generate.ts`):
 1. Recorta al alfa visible: una fila o columna con menos de ~0.2 % de píxeles opacos no cuenta, así que las motas sueltas de la máscara no agrandan la caja.
 2. Escala uniforme hasta tocar el primer límite.
-3. Mide la huella de la base (el 3 % inferior), la centra en `x` y la apoya exactamente en la línea `supportY`.
-4. Compone en orden: fondo → sombra proyectada (hacia la derecha) → sombra de contacto → producto.
+3. Mide la huella de la base (el 3 % inferior) y la centra en `x`.
+4. **Busca el piso en el fondo generado** (`findSupportLine`, con `anchor: 'detect'`): en un sondeo de 256 filas, mira la franja de columnas donde irá el producto y busca aristas horizontales (pared→piso, cantos de una plataforma). Con dos aristas (canto trasero y delantero), la base va sobre la superficie; con una sola (horizonte), va un tercio del piso por delante. Si no hay arista clara (barrido continuo), usa `supportY` fijo. Motivo: Flux no respeta una altura de piso fija. Medido el 2026-12-21: en el 9:16 la base quedaba en 0.73 y el piso dibujado en 0.88, con el frasco flotando. El 2026-12-22, con la detección, el frasco quedó apoyado en los 3 formatos de Vibranza (plinto P01, piso P03, repisa P05).
+5. Compone en orden: fondo → sombra proyectada (hacia la derecha) → sombra de contacto → producto.
 
 **Reglas de prompt:** solo lenguaje positivo y tonos en palabras, nunca hex. Flux Schnell dibuja lo que se nombra, aunque sea con "no", y no respeta códigos hex.
 
-**Escena manual / prompt editado:** si la usuaria elige una escena manual, esa escena manda en los 3 formatos y no se usan las recetas. Si edita el prompt en "Cambiar", se mantienen el anclaje y la sombra, pero el hero vuelve al centro.
+**Escena manual / prompt editado:** si la usuaria elige una de las escenas generales (no P01–P06), esa escena manda en los 3 formatos y no se usan las recetas. Si edita el prompt en "Cambiar", se mantienen el anclaje y la sombra, pero el hero vuelve al centro.
 
 **Pendiente (Fases 2–3 del dossier):** biblioteca de escenarios aprobados guardada en Blob (coste de fondo $0 por SKU); Vision que elija la escena clara u oscura según el contraste del frasco; verificar la paleta contra la web oficial.
 
@@ -97,7 +114,7 @@ A diferencia de un pipeline genérico "bg-remove + white bg", este pipeline **de
 
 | Categoría | Marca (si aplica) | Fondo base | Sombra | Estética |
 |---|---|---|---|---|
-| Perfume | **Todas** (la escena es de la tienda, no del fabricante) | Recetas Unistyles por formato — ver [Identidad Unistyles](#identidad-unistyles-perfumes) | Contacto + proyectada suave (Sharp) | Marfil / Nocturne / Nicho — [ADR-0012](../decisions/0012-fondos-perfume-identidad-unistyles.md) |
+| Perfume | **Todas** (la escena es de la tienda, no del fabricante) | Escenas de color P01–P06 de la guía, una por formato según el tono — ver [Identidad Unistyles](#identidad-unistyles-perfumes) | Contacto + proyectada suave (Sharp) | P01 / P03 / P05 (envase oscuro) — [ADR-0012](../decisions/0012-fondos-perfume-identidad-unistyles.md) |
 | Crema | Hidratante corporal (Yanbal Ccori/Seda/Totalist) | Beige cálido con textura spa (lino sugerido) | Contact + soft | Estándar Nivea/Olay |
 | Crema | Anti-age (Esika Renacer / L'Bel Totalist Avocado / Yanbal Triple Acción) | Mármol blanco premium con reflejo | Hard contact + highlight | Estándar La Mer/SK-II |
 | Crema | Hot body gel (Avon/Salome) | Fondo rojo suave degradado | Soft shadow | Llamativa/energética |

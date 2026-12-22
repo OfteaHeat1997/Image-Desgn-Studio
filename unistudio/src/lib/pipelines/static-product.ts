@@ -95,11 +95,14 @@ export const UNISTYLES_BRAND_PROFILE = {
  */
 export const UNISTYLES_LAYOUTS = {
   white: { x: 0.5, supportY: 0.87, maxW: 0.82, maxH: 0.82, shadow: 'none' },
-  catalog: { x: 0.5, supportY: 0.82, maxW: 0.76, maxH: 0.68, shadow: 'soft' },
+  // anchor 'detect': la base se apoya en el piso que Flux dibujó de verdad;
+  // supportY es sólo el respaldo si el fondo no tiene una línea de piso clara
+  // (guía de fondos 2026-12, p.57: "ground the cutout on the surface").
+  catalog: { x: 0.5, supportY: 0.8, maxW: 0.76, maxH: 0.66, shadow: 'soft', anchor: 'detect' },
   // Hero 4:5: producto a la derecha, x 0.08–0.40 queda libre para texto.
-  hero: { x: 0.64, supportY: 0.82, maxW: 0.46, maxH: 0.58, shadow: 'soft' },
-  // 9:16: arriba (y<0.17) y abajo (y>0.80) quedan libres para la UI de Stories.
-  vertical: { x: 0.47, supportY: 0.73, maxW: 0.63, maxH: 0.42, shadow: 'soft' },
+  hero: { x: 0.64, supportY: 0.82, maxW: 0.46, maxH: 0.58, shadow: 'soft', anchor: 'detect' },
+  // 9:16: centrado; arriba queda aire para la UI de Stories.
+  vertical: { x: 0.5, supportY: 0.8, maxW: 0.63, maxH: 0.42, shadow: 'soft', anchor: 'detect' },
 } as const satisfies Record<string, ProductLayout>;
 
 /**
@@ -176,11 +179,123 @@ export function classifyProductTone(rgba: ArrayLike<number>, channels = 4): Prod
   return 'mid';
 }
 
+// ---------------------------------------------------------------------------
+// Escenas de perfume de la guía "Branded product photography — AI Background
+// Guide" (UniStudio, 2026-12, pp. 6–11). Seis escenas con los colores de
+// Unistyles: no todo marfil — verde azulado (teal), dorado champán y carbón.
+// El prompt es el "FLUX SCHNELL / BACKGROUND ONLY" de la guía, con dos cambios:
+// sin "no text" (Schnell dibuja lo que se niega) y sin hex (no los respeta).
+// ---------------------------------------------------------------------------
+
+export type PerfumeSceneId = 'P01' | 'P02' | 'P03' | 'P04' | 'P05' | 'P06';
+
+export interface PerfumeScene {
+  id: PerfumeSceneId;
+  /** Nombre de la guía (se muestra tal cual en la UI). */
+  name: string;
+  /** Paleta de la guía, sólo informativa (la UI la pinta como muestras). */
+  palette: readonly string[];
+  /** Para qué envases la recomienda la guía (texto para la UI). */
+  bestFor: string;
+  prompt: string;
+}
+
+const SCENE_SUFFIX = ', photorealistic, sharp focus, editorial restraint, calm empty set, wide open negative space';
+
+export const PERFUME_SCENES: Record<PerfumeSceneId, PerfumeScene> = {
+  P01: {
+    id: 'P01',
+    name: 'Signature Travertine',
+    palette: ['#FAF8F5', '#E6DED8', '#DDD4CB'],
+    bestFor: 'Frascos rojos, rosados o de color intenso',
+    prompt:
+      'Empty front-view luxury studio, ivory limestone, low broad travertine platform, softly textured plaster wall, large diffused window light from the upper left, neutral fill from the right, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+  },
+  P02: {
+    id: 'P02',
+    name: 'Noir Gold',
+    palette: ['#1A1A1A', '#3A3F45', '#C5A55A'],
+    bestFor: 'Frascos ámbar, claros o transparentes',
+    prompt:
+      'Empty front-view luxury studio, matte charcoal backdrop, dark basalt tabletop, restrained champagne gold edge highlight, soft directional rim light from the left with gentle front fill, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+  },
+  P03: {
+    // "floor" en vez de la "ledge" de la guía: con "ledge" Flux dibujó una
+    // repisa flotante angosta detrás del frasco y la base se apoyó en ella
+    // (medido 2026-12-22, hero 4:5). Un piso ancho da un solo horizonte claro.
+    id: 'P03',
+    name: 'Caribbean Emerald',
+    palette: ['#1B4D4F', '#F3EDE6', '#C5A55A'],
+    bestFor: 'Envases rosados, ámbar o crema; campaña de marca',
+    prompt:
+      'Empty front-view luxury studio, deep teal plaster wall meeting a broad warm cream limestone floor, small brushed gold detail at the far edge, soft upper-left daylight, balanced neutral fill, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+  },
+  P04: {
+    id: 'P04',
+    name: 'Champagne Silk',
+    palette: ['#FAF8F5', '#F3EDE6', '#EDD9A3'],
+    bestFor: 'Envases perlados, rosa pálido y cajas de lujo',
+    prompt:
+      'Empty front-view luxury studio, warm cream tabletop, softly draped champagne linen far in the background, smooth sand backdrop, large softbox from the upper right, gentle falloff, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+  },
+  P05: {
+    id: 'P05',
+    name: 'Island Light',
+    palette: ['#FAF8F5', '#DDD4CB', '#24635F'],
+    bestFor: 'Fragancias frescas y de verano',
+    prompt:
+      'Empty front-view luxury terrace studio, ivory plaster wall, warm limestone ledge, soft ocean teal palm leaf shadow at the side, controlled morning sunlight from the right, soft bounce from the left, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+  },
+  P06: {
+    id: 'P06',
+    name: 'Sculptural Gallery',
+    palette: ['#E6DED8', '#F3EDE6', '#6B6560'],
+    bestFor: 'Frascos cuadrados o escultóricos',
+    prompt:
+      'Empty front-view gallery studio, taupe plaster arches, low rectangular stone plinth with a clear central opening, diffused upper-left window light with a broad geometric shadow, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+  },
+};
+
+export const PERFUME_SCENE_IDS = Object.keys(PERFUME_SCENES) as PerfumeSceneId[];
+
+export function isPerfumeSceneId(v: unknown): v is PerfumeSceneId {
+  return typeof v === 'string' && v in PERFUME_SCENES;
+}
+
+/**
+ * Qué escena va en cada formato, según el tono del envase. Regla de la guía
+ * (p.54): oscuro → fondos claros cálidos; claro → carbón o teal. Cada formato
+ * lleva una FAMILIA DE COLOR distinta, para que los tres no salgan iguales, y
+ * el teal de la marca está siempre en uno de ellos.
+ */
+export const PERFUME_SCENES_BY_TONE: Record<ProductTone, Record<StaticFormatKey, PerfumeSceneId>> = {
+  // Frasco oscuro (ej. Vibranza): nunca Noir Gold, el frasco se fundiría.
+  dark: { adaptive: 'P01', hero: 'P03', vertical: 'P05' },
+  // Frasco claro/transparente: la guía pide contraste oscuro.
+  light: { adaptive: 'P01', hero: 'P02', vertical: 'P03' },
+  mid: { adaptive: 'P01', hero: 'P03', vertical: 'P06' },
+};
+
+function perfumeFormat(key: StaticFormatKey, id: PerfumeSceneId): StaticFormatRecipe {
+  const scene = PERFUME_SCENES[id];
+  const ratio = key === 'adaptive' ? 'catálogo 1:1' : key === 'hero' ? 'hero 4:5' : 'social 9:16';
+  const layout =
+    key === 'adaptive' ? UNISTYLES_LAYOUTS.catalog : key === 'hero' ? UNISTYLES_LAYOUTS.hero : UNISTYLES_LAYOUTS.vertical;
+  return {
+    recipeId: `guide-${id.toLowerCase()}.${key}.v1`,
+    label: `${id} ${scene.name} (${ratio})`,
+    prompt: scene.prompt,
+    layout,
+  };
+}
+
 export function getAdaptiveBgConfig(
   productType: StaticProductType,
   brand: StaticBrand,
   /** Tono medido del envase (classifyProductTone). Sin él, recetas por defecto. */
   tone?: ProductTone,
+  /** Escena de la guía elegida a mano: manda en los 3 formatos. */
+  perfumeScene?: PerfumeSceneId | null,
 ): AdaptiveBgConfig {
   // Suffijos CORTOS. Antes eran de ~400 chars combinados y hacían que el prompt
   // total superara ~1000 chars — Flux Schnell se atragantaba y devolvía un output
@@ -202,59 +317,22 @@ export function getAdaptiveBgConfig(
   // Prompts SOLO en positivo y sin hex: Schnell no entiende "no X" (dibuja X)
   // y no respeta códigos hex; se describen los tonos con palabras.
   if (productType === 'perfume') {
+    const plan = PERFUME_SCENES_BY_TONE[tone ?? 'mid'];
+    const pick = (key: StaticFormatKey) => (perfumeScene ? perfumeScene : plan[key]);
     const formats: Record<StaticFormatKey, StaticFormatRecipe> = {
-      // Catálogo 1:1 — "Catalog adaptive": barrido marfil mate, grilla coherente.
-      adaptive: {
-        recipeId: 'ivory-sweep.catalog.v1',
-        label: 'Unistyles · Marfil (catálogo 1:1)',
-        prompt:
-          'seamless warm ivory matte mineral studio sweep, level smooth floor curving into the backdrop, broad soft light from the upper left, gentle fill from the right, faint champagne gold glow at the far left edge, calm tonal gradient, quiet luxury' + HD + NO_DUP,
-        layout: UNISTYLES_LAYOUTS.catalog,
-      },
-      // Hero 4:5 — "Nocturne": piedra negra mate, roce champán, producto a la derecha.
-      hero: {
-        recipeId: 'nocturne.hero.v1',
-        label: 'Unistyles · Nocturne (hero 4:5)',
-        prompt:
-          'luxury campaign studio set, level honed near-black matte stone floor leading into a seamless deep black backdrop, broad diffused light from the far upper left with a faint champagne gold graze, restrained soft neutral fill from the right, deep tonal depth, fine subtle texture, calm dark left side' + HD + NO_DUP,
-        layout: UNISTYLES_LAYOUTS.hero,
-      },
-      // Social 9:16 — "Island Arch": yeso marfil con nicho en arco al borde.
-      vertical: {
-        recipeId: 'ivory-alcove.social.v1',
-        label: 'Unistyles · Nicho marfil (social 9:16)',
-        prompt:
-          'tall soft ivory lime plaster studio wall with a single shallow arched recess cropped at the far right edge, continuous honed ivory stone floor, broad diffused daylight from the upper left, soft bounce from the right, muted champagne warmth inside the recess, straight verticals, quiet luxury boutique' + HD + NO_DUP,
-        layout: UNISTYLES_LAYOUTS.vertical,
-      },
+      adaptive: perfumeFormat('adaptive', pick('adaptive')),
+      hero: perfumeFormat('hero', pick('hero')),
+      vertical: perfumeFormat('vertical', pick('vertical')),
     };
-    // Contraste: un frasco NEGRO sobre Nocturne (piedra negra) pierde el borde
-    // → el hero pasa a piedra marfil cálida con el mismo roce champán. Un
-    // envase CLARO/transparente sobre el marfil del catálogo pierde el borde
-    // → el catálogo pasa a la contraparte pizarra del dossier.
-    if (tone === 'dark') {
-      formats.hero = {
-        recipeId: 'ivory-stone.hero.v1',
-        label: 'Unistyles · Piedra marfil (hero 4:5, envase oscuro)',
-        prompt:
-          'luxury campaign studio set, level honed warm ivory limestone floor leading into a seamless soft ivory backdrop, broad diffused light from the far upper left with a faint champagne gold graze, gentle neutral fill from the right, calm tonal gradient, fine subtle texture, quiet open left side' + HD + NO_DUP,
-        layout: UNISTYLES_LAYOUTS.hero,
-      };
-    } else if (tone === 'light') {
-      formats.adaptive = {
-        recipeId: 'slate-sweep.catalog.v1',
-        label: 'Unistyles · Pizarra (catálogo 1:1, envase claro)',
-        prompt:
-          'seamless deep charcoal slate matte mineral studio sweep, level smooth floor curving into the backdrop, soft gentle light pooling on the center of the floor, broad soft key from the upper left, faint champagne gold glow at the far left edge, calm tonal gradient, quiet luxury' + HD + NO_DUP,
-        layout: UNISTYLES_LAYOUTS.catalog,
-      };
-    }
+    const names = perfumeScene
+      ? `${perfumeScene} ${PERFUME_SCENES[perfumeScene].name}`
+      : (['adaptive', 'hero', 'vertical'] as const).map((k) => pick(k)).join(' / ');
     return {
       // `prompt` = el del catálogo 1:1 (es el que muestra y edita el modal "Cambiar").
       prompt: formats.adaptive.prompt,
       shadowType: 'contact',
       bgMode: 'fast',
-      label: `Unistyles · ${formats.adaptive.label.split(' · ')[1].split(' (')[0]} / ${formats.hero.label.split(' · ')[1].split(' (')[0]} / Nicho`,
+      label: `Unistyles · ${names}`,
       seed,
       formats,
       whiteLayout: UNISTYLES_LAYOUTS.white,

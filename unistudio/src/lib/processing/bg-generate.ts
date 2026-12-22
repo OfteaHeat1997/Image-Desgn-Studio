@@ -470,6 +470,14 @@ export interface ProductLayout {
   maxW: number;
   maxH: number;
   shadow?: 'none' | 'soft';
+  /**
+   * 'detect' = buscar en el fondo generado la línea donde el piso/mesa se
+   * encuentra con la pared y apoyar ahí la base (supportY queda como respaldo
+   * si no hay una línea clara). Flux no respeta una altura de piso fija: con
+   * 'fixed' el frasco quedaba flotando (medido 2026-12-21: base en 0.73, piso
+   * dibujado en 0.88 del alto en el 9:16).
+   */
+  anchor?: 'fixed' | 'detect';
 }
 
 /** Valida un layout que llega por JSON. Devuelve undefined si no es válido. */
@@ -484,7 +492,85 @@ export function parseProductLayout(raw: unknown): ProductLayout | undefined {
     maxW: r.maxW,
     maxH: r.maxH,
     shadow: r.shadow === 'soft' ? 'soft' : 'none',
+    ...(r.anchor === 'detect' ? { anchor: 'detect' as const } : {}),
   };
+}
+
+/**
+ * Busca la línea de apoyo (piso/mesa) en un fondo VACÍO, en escala de grises.
+ *
+ * Mira sólo la franja de columnas donde va a ir el producto (layout.x ± 18%)
+ * y promedia por fila la diferencia vertical CON SIGNO: una arista horizontal
+ * (pared→piso, canto de una repisa) suma en todas las columnas, mientras que
+ * la textura de la piedra se cancela. Busca entre supportY−0.15 y 0.95.
+ *
+ * - Una arista clara → la base va apenas por debajo (sobre el piso).
+ * - Dos aristas (canto trasero y delantero de una repisa) → la base va en
+ *   medio de la superficie superior.
+ * - Ninguna arista clara (barrido continuo sin horizonte) → null, y se usa
+ *   supportY fijo, que en un barrido continuo siempre es "piso".
+ *
+ * Devuelve la Y normalizada 0..1 de la base, o null.
+ */
+export function findSupportLine(
+  gray: ArrayLike<number>,
+  width: number,
+  height: number,
+  layout: Pick<ProductLayout, 'x' | 'supportY'>,
+): number | null {
+  if (width < 8 || height < 24) return null;
+  const x0 = Math.max(0, Math.round(width * (layout.x - 0.18)));
+  const x1 = Math.min(width, Math.round(width * (layout.x + 0.18)));
+  if (x1 - x0 < 4) return null;
+  const rows = new Float64Array(height);
+  for (let y = 0; y < height; y++) {
+    let sum = 0;
+    for (let x = x0; x < x1; x++) sum += gray[y * width + x];
+    rows[y] = sum / (x1 - x0);
+  }
+  // Diferencia entre filas MUY cercanas: una arista real (pared→piso, canto)
+  // cambia de golpe; un degradado de luz o la sombra de la pared cambia poco
+  // por fila. Con un paso grande los degradados se confundían con aristas
+  // (medido 2026-12-22: el frasco quedó en el degradado sobre el plinto P01).
+  const step = Math.max(1, Math.round(height * 0.004));
+  const yStart = Math.max(step, Math.floor(height * Math.max(0.4, layout.supportY - 0.15)));
+  const yEnd = Math.min(height - step - 1, Math.ceil(height * 0.95));
+  const grad: { y: number; g: number }[] = [];
+  for (let y = yStart; y <= yEnd; y++) grad.push({ y, g: Math.abs(rows[y + step] - rows[y - step]) });
+  // Umbral sobre un sondeo de 256 filas: aristas reales medidas 25–60 niveles;
+  // degradados y textura ≤ 5.
+  const MIN_EDGE = 10;
+  // Agrupar filas fuertes contiguas (una moldura da −27/+24 en filas vecinas).
+  const gap = Math.max(2, Math.round(height * 0.02));
+  const clusters: { start: number; end: number; peak: number }[] = [];
+  for (const { y, g } of grad) {
+    if (g < MIN_EDGE) continue;
+    const last = clusters[clusters.length - 1];
+    if (last && y - last.end <= gap) {
+      last.end = y;
+      last.peak = Math.max(last.peak, g);
+    } else {
+      clusters.push({ start: y, end: y, peak: g });
+    }
+  }
+  if (clusters.length === 0) return null;
+  // La primera arista "seria" de arriba hacia abajo es el horizonte (canto
+  // trasero). No la más fuerte: el canto delantero de una repisa suele tener
+  // más contraste (cara frontal en sombra) y apoyar ahí dejaría la base
+  // colgando del borde.
+  const strongest = Math.max(...clusters.map((c) => c.peak));
+  const serious = clusters.filter((c) => c.peak >= strongest * 0.35);
+  const first = serious[0];
+  const back = first.end + step;
+  const front = serious.find((c) => c.start > first.end && c.start - back <= height * 0.2);
+  // Con una sola arista (pared→piso) la base va DELANTE del horizonte, no
+  // encima de él: apoyada justo en la línea el frasco parece pegado a la pared
+  // o flotando (medido 2026-12-22, hero P03: base en el horizonte 0.73).
+  // Un tercio del piso visible por debajo del horizonte.
+  const baseRow = front
+    ? back + (front.start - step - back) * 0.6
+    : back + Math.max(height * 0.02, (height - back) * 0.35);
+  return Math.min(0.94, Math.max(0.5, baseRow / height));
 }
 
 /**
@@ -570,11 +656,25 @@ async function composeWithLayout(
   const foot = await measureFootprint(resized);
   const footW = Math.max(1, foot.right - foot.left);
 
-  // Se centra la HUELLA (no la caja) en x; la base cae exactamente en supportY.
+  // Se centra la HUELLA (no la caja) en x; la base cae en la línea de apoyo:
+  // la detectada en el fondo (anchor 'detect') o supportY fijo.
   const footCenterInProduct = (foot.left + foot.right) / 2;
   let left = Math.round(canvas.width * layout.x - footCenterInProduct);
   left = Math.min(Math.max(0, left), Math.max(0, canvas.width - prodW));
-  const baseY = Math.round(canvas.height * layout.supportY);
+  let supportY = layout.supportY;
+  if (layout.anchor === 'detect') {
+    // 256 filas: suficiente resolución vertical para separar una arista de un
+    // degradado; el ancho sigue la proporción del lienzo.
+    const { data, info } = await sharp(bgBuffer)
+      .resize({ height: 256 })
+      .removeAlpha()
+      .greyscale()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const detected = findSupportLine(data, info.width, info.height, layout);
+    if (detected !== null) supportY = detected;
+  }
+  const baseY = Math.round(canvas.height * supportY);
   const top = Math.max(0, baseY - prodH);
 
   const layers: sharp.OverlayOptions[] = [];
@@ -816,7 +916,15 @@ export async function generateBgFast(
       console.warn(
         `[bg-generate] Schnell rejected prompt (${msg.slice(0, 80)}…), retrying with stripped prompt`,
       );
-      const retryInput = { ...schnellInput, prompt: stripped };
+      // Seed distinto en el reintento: el filtro de Schnell rechaza a veces una
+      // combinación concreta prompt+seed+proporción, y con el mismo seed el
+      // reintento fallaba igual (medido 2026-12-22: P04 en 9:16 con seed
+      // 10000 fallaba siempre; en 1:1, o con otro seed, salía bien).
+      const retryInput = {
+        ...schnellInput,
+        prompt: stripped,
+        ...(typeof seed === 'number' ? { seed: ((seed + 7919) % 999_999) + 1 } : {}),
+      };
       const output = await runModel('black-forest-labs/flux-schnell', retryInput);
       bgUrl = await extractOutputUrl(output);
     }

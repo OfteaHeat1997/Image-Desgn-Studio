@@ -1,5 +1,19 @@
 # UniStudio — Changelog
 
+## 2026-12-22 — Estáticos: perfumes con los colores de la marca y frasco apoyado en el piso
+
+**Escenas de color de la guía de fondos** (P01–P06). Antes los tres formatos salían en
+marfil/beige. Ahora cada formato lleva una escena distinta según el tono del frasco. Para
+un frasco oscuro (Vibranza): travertino en el catálogo, pared verde azulado (teal) en el
+hero y luz de isla con sombra de palmera en el vertical. También se pueden elegir a mano
+en "Escena del fondo".
+
+**Frasco flotando** (9:16 y catálogo). La base ahora se apoya en el piso que dibujó la IA
+(se detecta la línea pared→piso), no en una altura fija. Probado en local el 2026-12-22
+con Vibranza: apoyado en los 3 formatos y el logo nítido. Costo: 3 × $0.003.
+
+**Reintento de Flux con otro seed.** P04 en 9:16 fallaba siempre con el mismo seed.
+
 ## 2026-12-21 — Lencería: casi todos los pasos fallaban (solo funcionaba el Paso 1)
 
 **Timeout de 60 s** (`bfa43ea`). Un glob general de `vercel.json` (`src/app/api/**/*.ts` → 60 s)

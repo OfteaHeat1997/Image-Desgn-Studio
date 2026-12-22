@@ -122,6 +122,7 @@ export interface StaticProductPipelineCopy {
     sceneLabel: string;
     sceneHint: string;
     sceneAuto: string;
+    sceneGuideGroup: string;
     videoToggle: string;
     videoDesc: string;
     videoAction: string;
@@ -303,7 +304,8 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
     remove: 'Quitar',
     sceneLabel: '🎨 Escena del fondo',
     sceneHint: '— elige o deja en automático',
-    sceneAuto: '🤖 Automático (decide la IA por marca+tipo)',
+    sceneAuto: '🤖 Automático (una escena de color distinta por formato)',
+    sceneGuideGroup: 'Unistyles · escenas de la guía (los 3 formatos)',
     videoToggle: '🎬 Video lifestyle Reels (+$0.05)',
     videoDesc:
       '5 segundos vertical 9:16 con animación cinemática. Listo para Reels, Stories, TikTok.',
@@ -625,7 +627,8 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
     remove: 'Remove',
     sceneLabel: '🎨 Background scene',
     sceneHint: '— pick one or leave on auto',
-    sceneAuto: '🤖 Auto (AI decides by brand+type)',
+    sceneAuto: '🤖 Auto (a different colour scene per format)',
+    sceneGuideGroup: 'Unistyles · guide scenes (all 3 formats)',
     videoToggle: '🎬 Lifestyle Reels video (+$0.05)',
     videoDesc:
       '5 seconds, vertical 9:16, with cinematic animation. Ready for Reels, Stories, TikTok.',

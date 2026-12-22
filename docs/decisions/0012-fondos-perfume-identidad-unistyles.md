@@ -37,6 +37,8 @@ Sin `layout`, todo funciona como antes, así que las otras categorías y pipelin
 
 La paleta (`#0B0B0B` / `#C9A24D` / `#F5F1EA`) era **provisional**: venía del brief del dossier. **Actualizado 2026-12-21:** verificada contra el código de la web de Unistyles (`#1A1A1A` / `#C5A55A` / `#FAF8F5` / `#F3EDE6`, casi idéntica). Vive versionada en `UNISTYLES_BRAND_PROFILE`.
 
+**Actualizado 2026-12-22 (sigue Propuesto).** La usuaria rechazó el resultado porque los tres formatos salían en marfil/beige: pidió los colores de la marca. Las recetas marfil/Nocturne/nicho se reemplazan por las seis escenas de perfume de la guía *"Branded product photography — AI Background Guide"* (P01–P06: travertino, noir gold, teal Caribbean Emerald, champagne, island light y galería). Cada formato usa una familia de color distinta, elegida por el tono del envase. El anclaje fijo `supportY` pasa a ser solo el respaldo: la base se apoya en el piso detectado en el fondo generado (`findSupportLine`). Detalle y mediciones: `docs/pipelines/static-product.md` § Identidad Unistyles.
+
 ## Alternativas consideradas
 
 | Alternativa | Por qué no |

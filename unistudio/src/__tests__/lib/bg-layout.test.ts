@@ -12,7 +12,7 @@ jest.mock('@/lib/api/replicate', () => ({ runModel: jest.fn(), extractOutputUrl:
 jest.mock('@/lib/processing/bg-remove', () => ({ removeBgReplicate: jest.fn() }));
 jest.mock('@/lib/api/blob', () => ({ uploadToBlob: jest.fn(async () => null) }));
 
-import { compositeOnSolidColor, parseProductLayout } from '@/lib/processing/bg-generate';
+import { compositeOnSolidColor, findSupportLine, parseProductLayout } from '@/lib/processing/bg-generate';
 
 /** "Frasco" rojo 200x400 dentro de un PNG 600x900 con mucho padding transparente. */
 async function paddedProductDataUrl(): Promise<string> {
@@ -121,7 +121,7 @@ describe('compositeOnSolidColor con layout', () => {
   });
 });
 
-import { classifyProductTone, getAdaptiveBgConfig } from '@/lib/pipelines/static-product';
+import { classifyProductTone, getAdaptiveBgConfig, PERFUME_SCENES } from '@/lib/pipelines/static-product';
 
 describe('classifyProductTone + recetas de contraste', () => {
   /** n píxeles RGBA opacos de un color + m transparentes. */
@@ -143,13 +143,71 @@ describe('classifyProductTone + recetas de contraste', () => {
     expect(classifyProductTone(px([10, 10, 10], 10))).toBe('mid'); // casi sin píxeles
   });
 
-  it('perfume oscuro → hero marfil; claro → catálogo pizarra; sin tono → Nocturne', () => {
-    expect(getAdaptiveBgConfig('perfume', 'esika').formats?.hero?.recipeId).toBe('nocturne.hero.v1');
-    expect(getAdaptiveBgConfig('perfume', 'esika', 'dark').formats?.hero?.recipeId).toBe('ivory-stone.hero.v1');
+  it('perfume: cada formato una escena de color distinta de la guía, según el tono', () => {
+    const dark = getAdaptiveBgConfig('perfume', 'esika', 'dark');
+    // frasco oscuro: nunca Noir Gold (P02), y el teal de marca (P03) presente
+    const darkIds = [dark.formats?.adaptive, dark.formats?.hero, dark.formats?.vertical].map((f) => f?.recipeId);
+    expect(darkIds).toEqual(['guide-p01.adaptive.v1', 'guide-p03.hero.v1', 'guide-p05.vertical.v1']);
+    expect(new Set(darkIds.map((id) => id?.split('.')[0])).size).toBe(3);
+    // frasco claro: contraste oscuro Noir Gold en el hero
+    expect(getAdaptiveBgConfig('perfume', 'esika', 'light').formats?.hero?.recipeId).toBe('guide-p02.hero.v1');
     const light = getAdaptiveBgConfig('perfume', 'esika', 'light');
-    expect(light.formats?.adaptive?.recipeId).toBe('slate-sweep.catalog.v1');
     expect(light.prompt).toBe(light.formats?.adaptive?.prompt);
     // otras categorías no cambian con el tono
     expect(getAdaptiveBgConfig('cream', 'yanbal', 'dark').prompt).toBe(getAdaptiveBgConfig('cream', 'yanbal').prompt);
+  });
+
+  it('escena elegida a mano manda en los 3 formatos, con layout propio de cada uno', () => {
+    const cfg = getAdaptiveBgConfig('perfume', 'yanbal', 'dark', 'P02');
+    expect(cfg.formats?.adaptive?.prompt).toBe(PERFUME_SCENES.P02.prompt);
+    expect(cfg.formats?.vertical?.prompt).toBe(PERFUME_SCENES.P02.prompt);
+    expect(cfg.formats?.hero?.layout.x).toBeGreaterThan(0.5);
+    expect(cfg.formats?.vertical?.layout.anchor).toBe('detect');
+  });
+
+  it('prompts de la guía: cortos, sin hex y sin nombrar el producto (Schnell lo dibujaría)', () => {
+    for (const scene of Object.values(PERFUME_SCENES)) {
+      expect(scene.prompt.length).toBeLessThan(400);
+      expect(scene.prompt).not.toMatch(/#[0-9a-f]{6}/i);
+      expect(scene.prompt).not.toMatch(/\b(bottle|perfume|product|no )\b/i);
+    }
+  });
+});
+
+describe('findSupportLine — apoyar el producto en el piso que dibujó Flux', () => {
+  /** Fondo gris: pared clara hasta `floorAt`, piso más oscuro debajo, + ruido de textura. */
+  const scene = (w: number, h: number, floorAt: number | null, ledgeFront?: number) => {
+    const g = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let v = 220;
+        if (floorAt !== null && y >= h * floorAt) v = 180;
+        if (ledgeFront !== undefined && y >= h * ledgeFront) v = 120;
+        g[y * w + x] = v + ((x * 7 + y * 13) % 5) - 2; // textura de ±2
+      }
+    }
+    return g;
+  };
+
+  it('horizonte claro más abajo de lo previsto → la base baja hasta el piso (el bug del 9:16)', () => {
+    const y = findSupportLine(scene(96, 171, 0.88), 96, 171, { x: 0.5, supportY: 0.8 });
+    expect(y).not.toBeNull();
+    expect(y!).toBeGreaterThan(0.88);
+    expect(y!).toBeLessThan(0.94);
+  });
+
+  it('repisa con canto trasero y delantero → la base queda sobre la superficie', () => {
+    const y = findSupportLine(scene(96, 120, 0.72, 0.86), 96, 120, { x: 0.5, supportY: 0.8 });
+    expect(y!).toBeGreaterThan(0.72);
+    expect(y!).toBeLessThan(0.86);
+  });
+
+  it('barrido continuo sin horizonte → null (se usa supportY fijo)', () => {
+    expect(findSupportLine(scene(96, 96, null), 96, 96, { x: 0.5, supportY: 0.8 })).toBeNull();
+  });
+
+  it('parseProductLayout conserva anchor detect', () => {
+    expect(parseProductLayout({ x: 0.5, supportY: 0.8, maxW: 0.5, maxH: 0.5, anchor: 'detect' })?.anchor).toBe('detect');
+    expect(parseProductLayout({ x: 0.5, supportY: 0.8, maxW: 0.5, maxH: 0.5 })?.anchor).toBeUndefined();
   });
 });
