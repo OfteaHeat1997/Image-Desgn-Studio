@@ -121,7 +121,15 @@ describe('compositeOnSolidColor con layout', () => {
   });
 });
 
-import { classifyProductTone, getAdaptiveBgConfig, PERFUME_SCENES } from '@/lib/pipelines/static-product';
+import {
+  classifyProductTone,
+  getAdaptiveBgConfig,
+  guideSceneFor,
+  GUIDE_SCENES,
+  GUIDE_SCENE_IDS_BY_TYPE,
+  GUIDE_SCENES_BY_TONE,
+  PERFUME_SCENES,
+} from '@/lib/pipelines/static-product';
 
 describe('classifyProductTone + recetas de contraste', () => {
   /** n píxeles RGBA opacos de un color + m transparentes. */
@@ -153,8 +161,40 @@ describe('classifyProductTone + recetas de contraste', () => {
     expect(getAdaptiveBgConfig('perfume', 'esika', 'light').formats?.hero?.recipeId).toBe('guide-p02.hero.v1');
     const light = getAdaptiveBgConfig('perfume', 'esika', 'light');
     expect(light.prompt).toBe(light.formats?.adaptive?.prompt);
-    // otras categorías no cambian con el tono
-    expect(getAdaptiveBgConfig('cream', 'yanbal', 'dark').prompt).toBe(getAdaptiveBgConfig('cream', 'yanbal').prompt);
+  });
+
+  it('belleza: cada tipo tiene sus 6 escenas de la guía y 3 distintas por formato', () => {
+    for (const type of ['cream', 'facial', 'sunscreen', 'deodorant', 'makeup'] as const) {
+      expect(GUIDE_SCENE_IDS_BY_TYPE[type]).toHaveLength(6);
+      for (const tone of ['dark', 'light', 'mid'] as const) {
+        const plan = GUIDE_SCENES_BY_TONE[type][tone];
+        const ids = [plan.adaptive, plan.hero, plan.vertical];
+        expect(new Set(ids).size).toBe(3);
+        for (const id of ids) expect(GUIDE_SCENE_IDS_BY_TYPE[type]).toContain(id);
+        const cfg = getAdaptiveBgConfig(type, 'yanbal', tone);
+        expect(cfg.bgMode).toBe('fast');
+        expect(cfg.formats?.adaptive?.recipeId).toBe(`guide-${plan.adaptive.toLowerCase()}.adaptive.v1`);
+      }
+    }
+  });
+
+  it('belleza: la tienda decide el fondo, no el fabricante; envase oscuro nunca va en escena oscura', () => {
+    expect(getAdaptiveBgConfig('cream', 'yanbal').prompt).toBe(getAdaptiveBgConfig('cream', 'esika').prompt);
+    expect(getAdaptiveBgConfig('cream', 'yanbal').seed).not.toBe(getAdaptiveBgConfig('cream', 'esika').seed);
+    for (const type of ['cream', 'facial', 'sunscreen', 'deodorant', 'makeup'] as const) {
+      const plan = GUIDE_SCENES_BY_TONE[type].dark;
+      for (const id of [plan.adaptive, plan.hero, plan.vertical]) {
+        expect(GUIDE_SCENES[id].palette[0]).not.toBe('#1A1A1A');
+      }
+    }
+  });
+
+  it('una escena de otra categoría no se acepta como elección manual', () => {
+    expect(guideSceneFor('cream', 'B03')).toBe('B03');
+    expect(guideSceneFor('cream', 'P02')).toBeNull();
+    expect(guideSceneFor('cream', 'mesa-elegante')).toBeNull();
+    const cfg = getAdaptiveBgConfig('cream', 'other', 'mid', 'P02');
+    expect(cfg.formats?.adaptive?.recipeId).toBe('guide-b01.adaptive.v1');
   });
 
   it('escena elegida a mano manda en los 3 formatos, con layout propio de cada uno', () => {
@@ -166,8 +206,9 @@ describe('classifyProductTone + recetas de contraste', () => {
   });
 
   it('prompts de la guía: cortos, sin hex y sin nombrar el producto (Schnell lo dibujaría)', () => {
-    for (const scene of Object.values(PERFUME_SCENES)) {
-      expect(scene.prompt.length).toBeLessThan(400);
+    for (const scene of Object.values(GUIDE_SCENES)) {
+      // 414 + sufijo de la página corrió bien en 5 de 5 (2026-12-28).
+      expect(scene.prompt.length).toBeLessThan(420);
       expect(scene.prompt).not.toMatch(/#[0-9a-f]{6}/i);
       expect(scene.prompt).not.toMatch(/\b(bottle|perfume|product|no )\b/i);
     }

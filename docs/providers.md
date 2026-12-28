@@ -45,7 +45,7 @@ Cada afirmación lleva una etiqueta. Si no tiene etiqueta, no está verificado:
 | 1. HD | **Real-ESRGAN** 4× — **sin caída a Clarity** (`noGenerativeFallback`) | $0.02 |
 | Aislar | `bg-remove` | $0.01 |
 | Fondo blanco | **Sharp** (no IA) | $0 |
-| Fondo catálogo + hero + vertical | Flux Schnell (modo fast) + composite Sharp. Perfumes: una escena Unistyles por formato + anclaje y sombra en Sharp ([ADR-0012](decisions/0012-fondos-perfume-identidad-unistyles.md), SIN VERIFICAR con fondos reales) | $0.003 c/u |
+| Fondo catálogo + hero + vertical | Flux Schnell (modo fast) + composite Sharp. Todas las categorías (desde 2026-12-28, [ADR-0018](decisions/0018-escenas-de-la-guia-para-toda-belleza.md)): una escena Unistyles por formato + anclaje y sombra en Sharp ([ADR-0012](decisions/0012-fondos-perfume-identidad-unistyles.md), SIN VERIFICAR con fondos reales) | $0.003 c/u |
 | Alternativa todo-en-uno | **Photoroom Plus** (recorte + fondo + sombra en 1 llamada) | $0.10 |
 | Alta resolución + QC (opcional) | **Real-ESRGAN** 2× (antes Clarity — DESCARTADO, §3.8) | $0.02 |
 
@@ -269,6 +269,20 @@ Por la ruta real (`applyJewelryByReference`): pulsera en muñeca, pulsera sosten
 - Aun así, una foto de escala salió con marco blanco fino. `removeWhiteFrame` lo recorta (solo si el borde es casi blanco puro y ocupa <25 %).
 
 **SIN VERIFICAR:** fotos de la usuaria en producción; piezas con piedras de color y sets.
+
+### 3.11 Escenas de la guía para toda belleza y encuadre de mesa (Estáticos, 2026-12-28)
+
+**PROBADO** en local con fotos reales del inventario (loción Gaia, bloqueador Total Block 80 g, desodorante Cielo) y el perfume Ainnara que subió la dueña. Flux Schnell, $0.003 por imagen, 23 imágenes en total (~$0.07). Imágenes en [`research/img/2026-12-28-beauty-scenes/`](research/img/2026-12-28-beauty-scenes/).
+
+| Ronda | Cambio en el prompt | Resultado |
+|---|---|---|
+| 1 | Escenas B/S/D con "Empty front-view luxury studio" | ❌ 3 de 3: Flux dibuja un cuarto entero (ventanas, arcos, techo); el producto se ve gigante dentro (`r1-*`) |
+| 2 | "close-up tabletop set at eye level" | ✅ 2 de 2 revisadas: escala creíble, producto sobre la mesa (`r2-*`) |
+| — | Perfume Ainnara en la app con las escenas P de antes | ❌ mismo defecto: cuarto con luces de techo; vertical P03 = frasco en el piso de un cuarto verde. La dueña: "no tiene nada de lujoso" |
+| 3 | Perfumes con el mismo encuadre; "floor" → "tabletop" | ❌ P03 vertical: el frasco cuelga del borde frontal de la mesa (`r3-P03-edge`) |
+| 4 | "the surface fills the lower half down to the bottom edge of the frame" | ✅ 4 de 5 apoyados y a escala (P01, P02, B03, D03). ❌ P03 vertical sigue mostrando el canto de la mesa bajo el frasco (`r4-P03-edge`) |
+
+**Abierto:** P03 en 9:16. Van tres rondas de prompt sobre ese caso; lo siguiente es medir, no otro prompt: (a) si `findSupportLine` está eligiendo el canto frontal en vez de la superficie, (b) otro generador de fondos. **SIN VERIFICAR:** las otras 31 escenas (solo se probaron B01, B03, S01, D03, P01, P02, P03) y si el resultado ya se lee como "lujo" — eso lo juzga la dueña.
 
 ## 4. Precios verificados (2026-08-14)
 

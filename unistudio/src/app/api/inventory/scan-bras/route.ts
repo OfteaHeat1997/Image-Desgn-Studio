@@ -91,6 +91,9 @@ function findBrasFolder(): { absPath: string; urlBase: string } | null {
 
   // 2) docs/inventory-final/images/bras (solo local dev — docs/ está en .vercelignore)
   const docsCandidates = [
+    ...(process.env.INVENTORY_FINAL_DIR?.trim()
+      ? [path.join(process.env.INVENTORY_FINAL_DIR.trim(), "bras")]
+      : []),
     path.join(process.cwd(), "..", "docs", "inventory-final", "images", "bras"),
     path.join(process.cwd(), "docs", "inventory-final", "images", "bras"),
   ];

@@ -22,7 +22,13 @@ const ALLOWED_WIN_ROOTS = [
  * que es la carpeta `unistudio/`. El repo root es un nivel arriba.
  */
 const REPO_ROOT = path.resolve(process.cwd(), "..");
-const ALLOWED_LINUX_ROOTS = [path.join(REPO_ROOT, "docs", "inventory-final", "images") + path.sep];
+const ALLOWED_LINUX_ROOTS = [
+  path.join(REPO_ROOT, "docs", "inventory-final", "images") + path.sep,
+  // Galería fuera del repo (misma variable que /api/inventory/scan).
+  ...(process.env.INVENTORY_FINAL_DIR?.trim()
+    ? [path.resolve(process.env.INVENTORY_FINAL_DIR.trim()) + path.sep]
+    : []),
+];
 
 function toWslPath(winPath: string): string {
   return winPath.replace(/^([A-Z]):\\/, (_, drive: string) => `/mnt/${drive.toLowerCase()}/`).replace(/\\/g, "/");

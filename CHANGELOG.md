@@ -1,5 +1,15 @@
 # UniStudio — Changelog
 
+## 2026-12-28 — Belleza con la identidad de la tienda (rama `dev`, sin desplegar)
+
+Cremas, bloqueador, desodorante, limpieza facial y maquillaje ahora usan las escenas de la guía de
+Unistyles (30 escenas nuevas, 36 con las de perfume) en vez de fondos por marca del fabricante
+([ADR-0018](docs/decisions/0018-escenas-de-la-guia-para-toda-belleza.md)). Todas las escenas piden
+mesa en primer plano: antes Flux dibujaba un cuarto entero y el producto se veía gigante o en el piso.
+Medido el 2026-12-28 con productos reales: 4 de 5 de la última ronda quedan apoyados y a escala;
+P03 vertical sigue fallando (`docs/providers.md` §3.11). El batch de inventario vuelve a encontrar la
+galería local con `INVENTORY_FINAL_DIR` en `.env.local`. **Vive en la rama `dev`; producción no cambió.**
+
 ## 2026-12-28 — Banner para tu web: la foto del carrusel de Unistyles
 
 Primera pieza de la auditoría de la web ([`docs/research/auditoria-web-unistyles-2026-12-28.md`](docs/research/auditoria-web-unistyles-2026-12-28.md), brecha B2).

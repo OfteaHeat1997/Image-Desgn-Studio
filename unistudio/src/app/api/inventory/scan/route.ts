@@ -35,7 +35,10 @@ interface FolderConfig {
  * al repo. Resolver una sola vez.
  */
 const REPO_ROOT = path.resolve(process.cwd(), '..');
-const INVENTORY_FINAL = path.join(REPO_ROOT, 'docs', 'inventory-final', 'images');
+// INVENTORY_FINAL_DIR (.env.local) apunta a la galería cuando vive fuera del
+// repo (desde la reorganización está en UniStudio-Workspace/inventory-data).
+const INVENTORY_FINAL =
+  process.env.INVENTORY_FINAL_DIR?.trim() || path.join(REPO_ROOT, 'docs', 'inventory-final', 'images');
 
 /** Inventory source directories — mapped to pipelines or batch presets */
 const INVENTORY_FOLDERS: FolderConfig[] = [

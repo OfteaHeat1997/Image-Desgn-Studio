@@ -51,7 +51,7 @@ export interface AdaptiveBgConfig {
    * Escena propia por formato (recetas de marca Unistyles). Si existe, cada
    * output usa SU prompt + SU layout en vez de recortar el mismo fondo en tres
    * proporciones (síntoma "los outputs se ven iguales" del dossier).
-   * Hoy sólo perfumes lo tienen.
+   * Lo tienen todas las categorías (escenas de la guía).
    */
   formats?: Partial<Record<StaticFormatKey, StaticFormatRecipe>>;
   /** Layout del blanco e-commerce (#FFFFFF exacto, sin IA). */
@@ -202,6 +202,12 @@ export interface PerfumeScene {
 
 const SCENE_SUFFIX = ', photorealistic, sharp focus, editorial restraint, calm empty set, wide open negative space';
 
+// Encuadre de mesa en primer plano. Medido 2026-12-28: con "front-view luxury
+// studio" Flux dibujaba un cuarto entero (techo, ventanas) y el producto se
+// veía gigante dentro; con mesa a la altura del ojo la escala es creíble.
+const SET_PREFIX =
+  'Empty close-up tabletop at eye level, the surface fills the lower half down to the bottom edge of the frame, soft-focus wall close behind, ';
+
 export const PERFUME_SCENES: Record<PerfumeSceneId, PerfumeScene> = {
   P01: {
     id: 'P01',
@@ -209,7 +215,7 @@ export const PERFUME_SCENES: Record<PerfumeSceneId, PerfumeScene> = {
     palette: ['#FAF8F5', '#E6DED8', '#DDD4CB'],
     bestFor: 'Frascos rojos, rosados o de color intenso',
     prompt:
-      'Empty front-view luxury studio, ivory limestone, low broad travertine platform, softly textured plaster wall, large diffused window light from the upper left, neutral fill from the right, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+      SET_PREFIX + 'ivory limestone, low broad travertine platform, softly textured plaster wall, large diffused window light from the upper left, neutral fill from the right, realistic materials' + SCENE_SUFFIX,
   },
   P02: {
     id: 'P02',
@@ -217,10 +223,11 @@ export const PERFUME_SCENES: Record<PerfumeSceneId, PerfumeScene> = {
     palette: ['#1A1A1A', '#3A3F45', '#C5A55A'],
     bestFor: 'Frascos ámbar, claros o transparentes',
     prompt:
-      'Empty front-view luxury studio, matte charcoal backdrop, dark basalt tabletop, restrained champagne gold edge highlight, soft directional rim light from the left with gentle front fill, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+      SET_PREFIX + 'matte charcoal backdrop, dark basalt tabletop, restrained champagne gold edge highlight, soft directional rim light from the left with gentle front fill, realistic materials' + SCENE_SUFFIX,
   },
   P03: {
-    // "floor" en vez de la "ledge" de la guía: con "ledge" Flux dibujó una
+    // "tabletop" (medido 2026-12-28: con "floor" salía un cuarto con el frasco
+    // en el piso) en vez de la "ledge" de la guía: con "ledge" Flux dibujó una
     // repisa flotante angosta detrás del frasco y la base se apoyó en ella
     // (medido 2026-12-22, hero 4:5). Un piso ancho da un solo horizonte claro.
     id: 'P03',
@@ -228,7 +235,7 @@ export const PERFUME_SCENES: Record<PerfumeSceneId, PerfumeScene> = {
     palette: ['#1B4D4F', '#F3EDE6', '#C5A55A'],
     bestFor: 'Envases rosados, ámbar o crema; campaña de marca',
     prompt:
-      'Empty front-view luxury studio, deep teal plaster wall meeting a broad warm cream limestone floor, small brushed gold detail at the far edge, soft upper-left daylight, balanced neutral fill, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+      SET_PREFIX + 'deep teal plaster wall directly behind a warm cream limestone tabletop, small brushed gold detail at the far edge, soft upper-left daylight, balanced neutral fill, realistic materials' + SCENE_SUFFIX,
   },
   P04: {
     id: 'P04',
@@ -236,7 +243,7 @@ export const PERFUME_SCENES: Record<PerfumeSceneId, PerfumeScene> = {
     palette: ['#FAF8F5', '#F3EDE6', '#EDD9A3'],
     bestFor: 'Envases perlados, rosa pálido y cajas de lujo',
     prompt:
-      'Empty front-view luxury studio, warm cream tabletop, softly draped champagne linen far in the background, smooth sand backdrop, large softbox from the upper right, gentle falloff, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+      SET_PREFIX + 'warm cream tabletop, softly draped champagne linen far in the background, smooth sand backdrop, large softbox from the upper right, gentle falloff, realistic materials' + SCENE_SUFFIX,
   },
   P05: {
     id: 'P05',
@@ -244,7 +251,7 @@ export const PERFUME_SCENES: Record<PerfumeSceneId, PerfumeScene> = {
     palette: ['#FAF8F5', '#DDD4CB', '#24635F'],
     bestFor: 'Fragancias frescas y de verano',
     prompt:
-      'Empty front-view luxury terrace studio, ivory plaster wall, warm limestone ledge, soft ocean teal palm leaf shadow at the side, controlled morning sunlight from the right, soft bounce from the left, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+      SET_PREFIX + 'ivory plaster wall, warm limestone tabletop, soft ocean teal palm leaf shadow at the side, controlled morning sunlight from the right, soft bounce from the left, realistic materials' + SCENE_SUFFIX,
   },
   P06: {
     id: 'P06',
@@ -252,7 +259,7 @@ export const PERFUME_SCENES: Record<PerfumeSceneId, PerfumeScene> = {
     palette: ['#E6DED8', '#F3EDE6', '#6B6560'],
     bestFor: 'Frascos cuadrados o escultóricos',
     prompt:
-      'Empty front-view gallery studio, taupe plaster arches, low rectangular stone plinth with a clear central opening, diffused upper-left window light with a broad geometric shadow, clear empty placement zone, realistic materials' + SCENE_SUFFIX,
+      SET_PREFIX + 'taupe plaster arches, low rectangular stone plinth with a clear central opening, diffused upper-left window light with a broad geometric shadow, realistic materials' + SCENE_SUFFIX,
   },
 };
 
@@ -276,8 +283,178 @@ export const PERFUME_SCENES_BY_TONE: Record<ProductTone, Record<StaticFormatKey,
   mid: { adaptive: 'P01', hero: 'P03', vertical: 'P06' },
 };
 
-function perfumeFormat(key: StaticFormatKey, id: PerfumeSceneId): StaticFormatRecipe {
-  const scene = PERFUME_SCENES[id];
+// ---------------------------------------------------------------------------
+// Escenas de la guía para el resto de belleza (pp. 12–41): cremas (B), facial
+// (F), bloqueador (S), desodorantes (D) y maquillaje (M). Mismo criterio que
+// perfumes: la escena la define la TIENDA, no el fabricante. Cambios frente al
+// texto de la guía, por lo medido con perfumes: "counter/floor/platform" en vez
+// de "ledge/plinth" (Flux dibujaba una repisa flotante), "linen" en vez de
+// "satin", sin "no text" y sin hex.
+// ---------------------------------------------------------------------------
+
+export type BeautySceneId =
+  | 'B01' | 'B02' | 'B03' | 'B04' | 'B05' | 'B06'
+  | 'F01' | 'F02' | 'F03' | 'F04' | 'F05' | 'F06'
+  | 'S01' | 'S02' | 'S03' | 'S04' | 'S05' | 'S06'
+  | 'D01' | 'D02' | 'D03' | 'D04' | 'D05' | 'D06'
+  | 'M01' | 'M02' | 'M03' | 'M04' | 'M05' | 'M06';
+
+export type GuideSceneId = PerfumeSceneId | BeautySceneId;
+
+/** Misma forma que PerfumeScene, para cualquier categoría de la guía. */
+export interface GuideScene extends Omit<PerfumeScene, 'id'> {
+  id: GuideSceneId;
+}
+
+function beautyScene(
+  id: BeautySceneId,
+  name: string,
+  palette: readonly string[],
+  bestFor: string,
+  set: string,
+): GuideScene {
+  return {
+    id,
+    name,
+    palette,
+    bestFor,
+    prompt: SET_PREFIX + `${set}, realistic materials` + SCENE_SUFFIX,
+  };
+}
+
+const IVORY = ['#FAF8F5', '#F3EDE6', '#E6DED8'] as const;
+const NOIR = ['#1A1A1A', '#3A3F45', '#C5A55A'] as const;
+
+export const BEAUTY_SCENES: Record<BeautySceneId, GuideScene> = {
+  // --- Cremas y lociones ---
+  B01: beautyScene('B01', 'Linen Ritual', ['#FAF8F5', '#F3EDE6', '#DDD4CB'], 'Envases neutros, pastel o de color',
+    'warm cream limestone counter, fine ivory linen folded far to the side, diffused window light from the upper left, very soft fill'),
+  B02: beautyScene('B02', 'Sand & Soapstone', ['#F3EDE6', '#E6DED8', '#9B9490'], 'Potes anchos y envases blancos',
+    'sand plaster wall, broad low oval soapstone platform with understated mineral grain, large softbox from the right, slight fill'),
+  B03: beautyScene('B03', 'Noir Body Care', NOIR, 'Envases blancos o claros; campaña premium',
+    'matte charcoal wall with a restrained muted gold line at the far edge, dark slate tabletop, broad frontal-left light with a soft rim'),
+  B04: beautyScene('B04', 'Tropical Mineral', ['#FAF8F5', '#DDD4CB', '#1B4D4F'], 'Cuidado corporal de verano',
+    'warm limestone counter and pale plaster wall with light leaf shadow silhouettes, sunlight from the upper right, diffused front fill'),
+  B05: beautyScene('B05', 'Spa Counter', ['#E6DED8', '#F3EDE6', '#DDD4CB'], 'Lociones y cremas de uso diario',
+    'smooth taupe stone counter, folded ivory towel far in the background, subtle cream wall, diffused side window light, neutral white balance'),
+  B06: beautyScene('B06', 'Ivory Sculptures', IVORY, 'Envases altos y minimalistas',
+    'ivory sculptural arches, broad low matte cream platform with a crescent shadow, soft directional window light from the upper left'),
+  // --- Cuidado facial ---
+  F01: beautyScene('F01', 'Clinical Ivory', IVORY, 'Sérums y tubos de color; catálogo limpio',
+    'warm white seamless studio, frosted glass surface with a subtle horizon, large neutral diffused light, frontal fill'),
+  F02: beautyScene('F02', 'Microcement Calm', ['#E6DED8', '#DDD4CB', '#6B6560'], 'Envases blancos o esmerilados',
+    'soft taupe microcement counter, matte warm grey plaster wall, soft daylight from the left with a broad gradient'),
+  F03: beautyScene('F03', 'Teal Porcelain', ['#1B4D4F', '#FAF8F5', '#C5A55A'], 'Envases claros; campaña de marca',
+    'deep muted teal plaster wall, broad low ivory porcelain block, diffused neutral key light from the upper left, gentle bounce'),
+  F04: beautyScene('F04', 'Travertine Ritual', ['#F3EDE6', '#DDD4CB', '#FAF8F5'], 'Limpiadores y potes de cuidado',
+    'broad cream travertine counter, natural ivory linen at the far side edge, large side window light from the left, soft shadow'),
+  F05: beautyScene('F05', 'Charcoal Glass', ['#1A1A1A', '#3A3F45', '#9B9490'], 'Sérums blancos o claros',
+    'dark charcoal studio, dark glass slab with a low diffuse sheen, soft side key light, neutral frontal fill'),
+  F06: beautyScene('F06', 'Waterlight', ['#FAF8F5', '#F3EDE6', '#24635F'], 'Limpiadores y sérums frescos',
+    'pale dry limestone counter, gentle water caustic light reflections on the plaster wall behind, soft sunlight from the left, diffuse ambient fill'),
+  // --- Bloqueador solar ---
+  S01: beautyScene('S01', 'Curacao Terrace', ['#FAF8F5', '#DDD4CB', '#1B4D4F'], 'Tubos de color vivo y envases con bomba',
+    'warm dry limestone tabletop, ivory plaster wall, palm leaf shadow at the edge, sunlight from the upper right, soft front bounce'),
+  S02: beautyScene('S02', 'Sand & Sea', ['#F3EDE6', '#DDD4CB', '#24635F'], 'Envases blancos, naranjas o azules',
+    'cream sand-toned microcement counter, distant muted ocean teal wall, warm side daylight, neutral fill'),
+  S03: beautyScene('S03', 'Sun Studio', ['#FAF8F5', '#EDD9A3', '#F3EDE6'], 'Bloqueador de catálogo, uso diario',
+    'ivory seamless matte studio, warm pale gold light gradient on the far wall, large diffused softbox from the upper right'),
+  S04: beautyScene('S04', 'Poolside Teal', ['#1B4D4F', '#FAF8F5', '#24635F'], 'Envases claros; campaña de verano',
+    'muted teal resort wall, broad dry ivory stone platform, subtle rippling pool light on the distant wall, controlled morning light from the left'),
+  S05: beautyScene('S05', 'Shadow Geometry', ['#E6DED8', '#DDD4CB', '#6B6560'], 'Tubos rectos y cajas rectangulares',
+    'broad taupe stone platform, warm plaster wall with gentle striped window shadows, diffused daylight from the upper left'),
+  S06: beautyScene('S06', 'Resort Essentials', ['#FAF8F5', '#F3EDE6', '#DDD4CB'], 'Bloqueador multiuso',
+    'cream stone bathroom counter, folded ivory towel far in the background, warm neutral wall, diffused morning window light'),
+  // --- Desodorantes y talco ---
+  D01: beautyScene('D01', 'Clean Warm Studio', IVORY, 'Todos los colores; envases oscuros y latas altas',
+    'warm white seamless tabletop and wall with a gentle natural gradient, large diffuse light from the front left'),
+  D02: beautyScene('D02', 'Soft Stone', ['#E6DED8', '#DDD4CB', '#6B6560'], 'Aerosoles de color intenso, roll-on pastel',
+    'broad taupe microcement platform, matte plaster wall, subtle mineral grain, diffuse light from the upper right, soft left fill'),
+  D03: beautyScene('D03', 'Teal Contrast', ['#1B4D4F', '#F3EDE6', '#FAF8F5'], 'Latas y envases blancos o claros',
+    'deep teal plaster wall directly behind a pale limestone tabletop, minimal geometry, neutral key light from the upper left'),
+  D04: beautyScene('D04', 'Terrazzo Minimal', ['#F3EDE6', '#DDD4CB', '#9B9490'], 'Roll-on y desodorantes de diario',
+    'warm sand terrazzo counter with very fine neutral aggregate, cream wall, soft daylight from the left'),
+  D05: beautyScene('D05', 'Slate Edge Light', NOIR, 'Envases claros',
+    'charcoal matte slate tabletop, graphite wall, one bright controlled edge highlight, broad side key light from the left, subtle front fill'),
+  D06: beautyScene('D06', 'Everyday Counter', ['#FAF8F5', '#F3EDE6', '#DDD4CB'], 'Catálogo de cuidado personal',
+    'minimal cream stone counter, distant softly textured warm white wall, large diffused daylight from the upper right'),
+  // --- Maquillaje ---
+  M01: beautyScene('M01', 'Sculptural Taupe', ['#E6DED8', '#F3EDE6', '#6B6560'], 'Labiales, polvos y bases de cualquier tono',
+    'taupe geometric studio blocks at the sides, one broad low matte platform in the centre, directional softbox from the upper left'),
+  M02: beautyScene('M02', 'Noir Cosmetics', NOIR, 'Envases claros o con detalle dorado',
+    'charcoal honed stone tabletop, dark wall, one small muted gold highlight at the far edge, controlled side light, neutral front key'),
+  M03: beautyScene('M03', 'Ivory Arch', ['#FAF8F5', '#F3EDE6', '#DDD4CB'], 'Envases de color y bases claras',
+    'broad cream travertine platform, warm plaster arch with an open centre, soft daylight from the upper left, gentle falloff'),
+  M04: beautyScene('M04', 'Emerald Accent', ['#1B4D4F', '#FAF8F5', '#C5A55A'], 'Envases dorados, rosados y cálidos',
+    'deep muted teal matte backdrop, broad pale stone display counter, broad neutral side lighting'),
+  M05: beautyScene('M05', 'Ivory Satin', ['#FAF8F5', '#E6DED8', '#EDD9A3'], 'Labiales y brillos de lujo',
+    'flat taupe tabletop, softly draped ivory linen far in the background, warm white wall, large diffused key light from the right'),
+  M06: beautyScene('M06', 'Curved Forms', ['#F3EDE6', '#DDD4CB', '#E6DED8'], 'Polvos compactos y tubos altos',
+    'broad low warm beige cylindrical platform, cream wall, soft curved shadow, soft directional light from the upper left'),
+};
+
+/** Todas las escenas de la guía, por ID. */
+export const GUIDE_SCENES: Record<GuideSceneId, GuideScene> = { ...PERFUME_SCENES, ...BEAUTY_SCENES };
+
+/** Las seis escenas que le tocan a cada tipo de producto (orden de la guía). */
+export const GUIDE_SCENE_IDS_BY_TYPE: Record<StaticProductType, readonly GuideSceneId[]> = {
+  perfume: ['P01', 'P02', 'P03', 'P04', 'P05', 'P06'],
+  cream: ['B01', 'B02', 'B03', 'B04', 'B05', 'B06'],
+  facial: ['F01', 'F02', 'F03', 'F04', 'F05', 'F06'],
+  sunscreen: ['S01', 'S02', 'S03', 'S04', 'S05', 'S06'],
+  deodorant: ['D01', 'D02', 'D03', 'D04', 'D05', 'D06'],
+  makeup: ['M01', 'M02', 'M03', 'M04', 'M05', 'M06'],
+};
+
+export function isGuideSceneId(v: unknown): v is GuideSceneId {
+  return typeof v === 'string' && v in GUIDE_SCENES;
+}
+
+/** La escena elegida a mano sólo vale si es de la categoría del producto. */
+export function guideSceneFor(productType: StaticProductType, v: unknown): GuideSceneId | null {
+  return isGuideSceneId(v) && GUIDE_SCENE_IDS_BY_TYPE[productType].includes(v) ? v : null;
+}
+
+/**
+ * Escena por formato según el tono del envase, para cada tipo. Misma regla que
+ * perfumes (guía p.54): envase oscuro → fondos claros cálidos; envase claro →
+ * taupe, carbón o teal para que no se pierda el borde. Cada formato va en una
+ * familia de color distinta.
+ */
+export const GUIDE_SCENES_BY_TONE: Record<
+  StaticProductType,
+  Record<ProductTone, Record<StaticFormatKey, GuideSceneId>>
+> = {
+  perfume: PERFUME_SCENES_BY_TONE,
+  cream: {
+    dark: { adaptive: 'B01', hero: 'B04', vertical: 'B06' },
+    light: { adaptive: 'B02', hero: 'B03', vertical: 'B05' },
+    mid: { adaptive: 'B01', hero: 'B02', vertical: 'B06' },
+  },
+  facial: {
+    dark: { adaptive: 'F01', hero: 'F04', vertical: 'F06' },
+    light: { adaptive: 'F02', hero: 'F05', vertical: 'F03' },
+    mid: { adaptive: 'F01', hero: 'F03', vertical: 'F04' },
+  },
+  sunscreen: {
+    dark: { adaptive: 'S03', hero: 'S01', vertical: 'S06' },
+    light: { adaptive: 'S05', hero: 'S04', vertical: 'S02' },
+    mid: { adaptive: 'S03', hero: 'S02', vertical: 'S01' },
+  },
+  deodorant: {
+    dark: { adaptive: 'D01', hero: 'D04', vertical: 'D06' },
+    light: { adaptive: 'D02', hero: 'D05', vertical: 'D03' },
+    mid: { adaptive: 'D01', hero: 'D03', vertical: 'D04' },
+  },
+  makeup: {
+    dark: { adaptive: 'M03', hero: 'M06', vertical: 'M05' },
+    light: { adaptive: 'M01', hero: 'M02', vertical: 'M04' },
+    mid: { adaptive: 'M01', hero: 'M04', vertical: 'M03' },
+  },
+};
+
+function guideFormat(key: StaticFormatKey, id: GuideSceneId): StaticFormatRecipe {
+  const scene = GUIDE_SCENES[id];
   const ratio = key === 'adaptive' ? 'catálogo 1:1' : key === 'hero' ? 'hero 4:5' : 'social 9:16';
   const layout =
     key === 'adaptive' ? UNISTYLES_LAYOUTS.catalog : key === 'hero' ? UNISTYLES_LAYOUTS.hero : UNISTYLES_LAYOUTS.vertical;
@@ -289,143 +466,44 @@ function perfumeFormat(key: StaticFormatKey, id: PerfumeSceneId): StaticFormatRe
   };
 }
 
+/**
+ * Receta de fondo de un producto estático. Todas las categorías usan las
+ * escenas de la guía de Unistyles: la tienda decide el fondo, la marca del
+ * fabricante sólo fija el seed (variante estable dentro de la misma escena).
+ *
+ * Prompts SOLO en positivo, cortos y sin nombrar el producto: Flux Schnell no
+ * entiende "no X" (dibuja X), revienta por encima de ~1000 caracteres y pinta
+ * un frasco fantasma si lee "bottle/product". El producto real se compone
+ * encima, píxel a píxel.
+ */
 export function getAdaptiveBgConfig(
   productType: StaticProductType,
   brand: StaticBrand,
   /** Tono medido del envase (classifyProductTone). Sin él, recetas por defecto. */
   tone?: ProductTone,
   /** Escena de la guía elegida a mano: manda en los 3 formatos. */
-  perfumeScene?: PerfumeSceneId | null,
+  guideScene?: GuideSceneId | null,
 ): AdaptiveBgConfig {
-  // Suffijos CORTOS. Antes eran de ~400 chars combinados y hacían que el prompt
-  // total superara ~1000 chars — Flux Schnell se atragantaba y devolvía un output
-  // que reventaba extractOutputUrl con "Unable to extract URL". Verificado:
-  // prompt de 258 chars funciona, el de 1047 falla. Mantener esto CORTO.
-  const HD = ', high resolution, sharp focus, photo-realistic, soft studio lighting';
-  // ANTI-DUP: NUNCA nombrar "bottle/product/perfume" ni con "no" — Flux Schnell
-  // no soporta negativos y al ver esas palabras las DIBUJA (efecto "no pienses en
-  // un elefante rosa"). Bug: salían frascos fantasma detrás. Ahora SOLO lenguaje
-  // positivo de escena vacía, sin nombrar ningún objeto. El producto real se
-  // compone encima (pixel-perfect), así que el fondo va limpio.
-  const NO_DUP = ', pure abstract studio backdrop only, empty minimalist set design, plain uncluttered wallpaper aesthetic, wide open negative space, backdrop wall and floor only';
-  const seed = brandSeed(productType, brand);
-
-  // --- Perfumes — identidad de tienda Unistyles (dossier 2026-12) ---
-  // La escena la define la TIENDA, no el fabricante: todas las marcas de
-  // perfume comparten las mismas recetas (negro / champán / marfil). El seed
-  // por marca sigue dando una variante estable dentro de cada receta.
-  // Prompts SOLO en positivo y sin hex: Schnell no entiende "no X" (dibuja X)
-  // y no respeta códigos hex; se describen los tonos con palabras.
-  if (productType === 'perfume') {
-    const plan = PERFUME_SCENES_BY_TONE[tone ?? 'mid'];
-    const pick = (key: StaticFormatKey) => (perfumeScene ? perfumeScene : plan[key]);
-    const formats: Record<StaticFormatKey, StaticFormatRecipe> = {
-      adaptive: perfumeFormat('adaptive', pick('adaptive')),
-      hero: perfumeFormat('hero', pick('hero')),
-      vertical: perfumeFormat('vertical', pick('vertical')),
-    };
-    const names = perfumeScene
-      ? `${perfumeScene} ${PERFUME_SCENES[perfumeScene].name}`
-      : (['adaptive', 'hero', 'vertical'] as const).map((k) => pick(k)).join(' / ');
-    return {
-      // `prompt` = el del catálogo 1:1 (es el que muestra y edita el modal "Cambiar").
-      prompt: formats.adaptive.prompt,
-      shadowType: 'contact',
-      bgMode: 'fast',
-      label: `Unistyles · ${names}`,
-      seed,
-      formats,
-      whiteLayout: UNISTYLES_LAYOUTS.white,
-    };
-  }
-
-  // --- Creams ---
-  if (productType === 'cream') {
-    if (brand === 'yanbal' || brand === 'lbel') {
-      return {
-        prompt:
-          'pristine flat white Carrara marble surface in a clean photo studio, subtle gray veining, soft reflection, diffused daylight from left, minimalist spa aesthetic, white seamless backdrop, flat empty surface' + HD + NO_DUP,
-        shadowType: 'reflection',
-        bgMode: 'precise',
-        label: 'Mármol blanco premium (estilo La Mer)',
-        seed,
-      };
-    }
-    if (brand === 'esika' || brand === 'cyzone') {
-      return {
-        prompt:
-          'warm beige linen texture background with visible fabric weave, soft diffused lighting from above-left, cozy spa aesthetic, soft natural lighting, natural and organic feel' + HD + NO_DUP,
-        shadowType: 'contact',
-        bgMode: 'precise',
-        label: 'Beige cálido tipo spa',
-        seed,
-      };
-    }
-    return {
-      prompt:
-        'neutral warm cream background with subtle linen texture, soft studio lighting, clean soft studio lighting, elegant minimalism' + HD + NO_DUP,
-      shadowType: 'contact',
-      bgMode: 'precise',
-      label: 'Crema neutro',
-      seed,
-    };
-  }
-
-  // --- Sunscreen ---
-  if (productType === 'sunscreen') {
-    return {
-      prompt:
-        'defocused warm sandy beach with golden-hour sun flare, soft turquoise ocean blur in the distance, shallow depth of field, bright airy summer atmosphere, clean and vibrant' + HD + NO_DUP,
-      shadowType: 'drop',
-      bgMode: 'precise',
-      label: 'Playa desenfocada (estilo Coppertone)',
-      seed,
-    };
-  }
-
-  // --- Deodorant ---
-  if (productType === 'deodorant') {
-    return {
-      prompt:
-        'smooth cool gray-to-silver gradient background with soft top lighting, subtle studio vignette, clean soft studio lighting, modern minimal aesthetic' + HD + NO_DUP,
-      shadowType: 'contact',
-      bgMode: 'precise',
-      label: 'Degradado gris neutro',
-      seed,
-    };
-  }
-
-  // --- Facial cleansing ---
-  if (productType === 'facial') {
-    return {
-      prompt:
-        'clean white-to-pale-blue spa background with suggestion of water droplets and subtle reflections, fresh clinical skincare aesthetic, clean clinical lighting, luminous and pure' + HD + NO_DUP,
-      shadowType: 'reflection',
-      bgMode: 'precise',
-      label: 'Spa azul/blanco',
-      seed,
-    };
-  }
-
-  // --- Makeup ---
-  if (productType === 'makeup') {
-    return {
-      prompt:
-        'dramatic matte black seamless studio floor and backdrop, soft rim lighting from the side, rich shadow falloff, high contrast minimal, flat empty surface' + HD + NO_DUP,
-      shadowType: 'drop',
-      bgMode: 'precise',
-      label: 'Negro mate dramático (estilo MAC)',
-      seed,
-    };
-  }
-
-  // Fallback
+  const chosen = guideSceneFor(productType, guideScene);
+  const plan = GUIDE_SCENES_BY_TONE[productType][tone ?? 'mid'];
+  const pick = (key: StaticFormatKey) => chosen ?? plan[key];
+  const formats: Record<StaticFormatKey, StaticFormatRecipe> = {
+    adaptive: guideFormat('adaptive', pick('adaptive')),
+    hero: guideFormat('hero', pick('hero')),
+    vertical: guideFormat('vertical', pick('vertical')),
+  };
+  const names = chosen
+    ? `${chosen} ${GUIDE_SCENES[chosen].name}`
+    : (['adaptive', 'hero', 'vertical'] as const).map((k) => pick(k)).join(' / ');
   return {
-    prompt: 'clean pure white studio background with subtle gradient, soft studio lighting, soft studio lighting' + HD + NO_DUP,
+    // `prompt` = el del catálogo 1:1 (es el que muestra y edita el modal "Cambiar").
+    prompt: formats.adaptive.prompt,
     shadowType: 'contact',
-    bgMode: 'precise',
-    label: 'Fondo blanco simple',
-    seed,
+    bgMode: 'fast',
+    label: `Unistyles · ${names}`,
+    seed: brandSeed(productType, brand),
+    formats,
+    whiteLayout: UNISTYLES_LAYOUTS.white,
   };
 }
 

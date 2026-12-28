@@ -91,7 +91,7 @@ Reparto automático según el tono del envase (`classifyProductTone`, sin IA; re
 | Claro / transparente | P01 | P02 | P03 |
 | Medio o no medible | P01 | P03 | P06 |
 
-En el selector "Escena del fondo" (solo perfumes) se puede elegir una de las seis a mano; entonces esa escena manda en los tres formatos, cada uno con su layout. El blanco `white` 1:1 sigue siendo `#FFFFFF` exacto con Sharp, sin IA.
+En el selector "Escena del fondo" (todas las categorías desde 2026-12-28, cada una con sus seis escenas) se puede elegir una de las seis a mano; entonces esa escena manda en los tres formatos, cada uno con su layout. El blanco `white` 1:1 sigue siendo `#FFFFFF` exacto con Sharp, sin IA.
 
 Cambios respecto al texto de la guía, medidos el 2026-12-22 con Vibranza Addiction (Flux Schnell, seed 10000):
 - P03 dice "floor" en vez de "ledge": con "ledge" Flux dibujó una repisa flotante angosta y el frasco quedó apoyado en ella.
@@ -132,14 +132,15 @@ A diferencia de un pipeline genérico "bg-remove + white bg", este pipeline **de
 | Categoría | Marca (si aplica) | Fondo base | Sombra | Estética |
 |---|---|---|---|---|
 | Perfume | **Todas** (la escena es de la tienda, no del fabricante) | Escenas de color P01–P06 de la guía, una por formato según el tono — ver [Identidad Unistyles](#identidad-unistyles-perfumes) | Contacto + proyectada suave (Sharp) | P01 / P03 / P05 (envase oscuro) — [ADR-0012](../decisions/0012-fondos-perfume-identidad-unistyles.md) |
-| Crema | Hidratante corporal (Yanbal Ccori/Seda/Totalist) | Beige cálido con textura spa (lino sugerido) | Contact + soft | Estándar Nivea/Olay |
-| Crema | Anti-age (Esika Renacer / L'Bel Totalist Avocado / Yanbal Triple Acción) | Mármol blanco premium con reflejo | Hard contact + highlight | Estándar La Mer/SK-II |
-| Crema | Hot body gel (Avon/Salome) | Fondo rojo suave degradado | Soft shadow | Llamativa/energética |
-| Bloqueador | Esika/Yanbal/L'Bel | Arena/playa desenfocada | Soft ambient | Estándar Coppertone |
-| Desodorante | Todos | Degradado gris neutro o azul frío | Contact shadow plano | Product shot clean |
-| Talco | Esika | Fondo polvo/pastel blanco con textura | Soft shadow | Coherente con producto talco |
-| Limpieza facial | L'Bel / Esika | Azul/blanco spa, gota de agua sugerida | Soft + reflejo | Estándar La Roche-Posay |
-| Maquillaje | Todos | Negro mate dramático o rosa polvo con glitter sutil | Hard shadow con rim light | Estándar MAC/Maybelline |
+| Crema / loción | **Todas** | Escenas B01–B06 de la guía, una por formato según el tono | Contacto suave (Sharp) | Identidad Unistyles |
+| Limpieza facial | **Todas** | Escenas F01–F06 | Contacto suave (Sharp) | Identidad Unistyles |
+| Bloqueador | **Todas** | Escenas S01–S06 | Contacto suave (Sharp) | Identidad Unistyles |
+| Desodorante / talco | **Todas** | Escenas D01–D06 | Contacto suave (Sharp) | Identidad Unistyles |
+| Maquillaje | **Todas** | Escenas M01–M06 | Contacto suave (Sharp) | Identidad Unistyles |
+
+**Desde 2026-12-28 ([ADR-0018](../decisions/0018-escenas-de-la-guia-para-toda-belleza.md)) las seis categorías usan las escenas de la guía**; la marca del fabricante ya no decide el fondo, solo fija el seed. Antes de esa fecha cremas, bloqueador, desodorante, facial y maquillaje usaban fondos por marca (mármol "La Mer", playa "Coppertone", negro "MAC"). Las 36 escenas, la tabla tono → escena por formato y el encuadre viven en `src/lib/pipelines/static-product.ts` (`GUIDE_SCENES`, `GUIDE_SCENES_BY_TONE`, `SET_PREFIX`).
+
+**Encuadre (medido 2026-12-28).** Todas las escenas piden una mesa en primer plano a la altura del ojo, con la superficie llegando al borde inferior de la foto. Con el texto anterior ("front-view luxury studio", "floor") Flux dibujaba un cuarto entero y el producto se veía gigante o en el piso. Resultado y casos abiertos en [providers.md §3.11](../providers.md).
 
 ### Cómo decide el pipeline
 

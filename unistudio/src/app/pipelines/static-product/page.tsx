@@ -44,9 +44,10 @@ import {
   getAdaptiveBgConfig,
   classifyProductTone,
   type ProductTone,
-  PERFUME_SCENES,
-  PERFUME_SCENE_IDS,
-  isPerfumeSceneId,
+  GUIDE_SCENES,
+  GUIDE_SCENE_IDS_BY_TYPE,
+  GUIDE_SCENES_BY_TONE,
+  guideSceneFor,
   PRODUCT_TYPE_LABELS,
   BRAND_LABELS,
   STATIC_PRODUCT_ENHANCE_NORMALIZE,
@@ -1163,7 +1164,7 @@ export default function StaticProductPipelinePage() {
 
   const processJob = async (job: Job): Promise<void> => {
     // Escena de la guía elegida a mano (P01–P06): manda en los 3 formatos.
-    const guideScene = isPerfumeSceneId(job.sceneOverride) ? job.sceneOverride : null;
+    const guideScene = guideSceneFor(job.productType, job.sceneOverride);
     const config = getAdaptiveBgConfig(job.productType, job.brand, undefined, guideScene);
     let currentUrl: string;
     let totalCost = 0;
@@ -1588,7 +1589,7 @@ export default function StaticProductPipelinePage() {
       job.productType,
       job.brand,
       job.productTone,
-      isPerfumeSceneId(job.sceneOverride) ? job.sceneOverride : null,
+      guideSceneFor(job.productType, job.sceneOverride),
     );
     // Igual que en processJob: si hay escena manual, esa escena manda.
     const manualScene = findScenePreset(job.sceneOverride);
@@ -1888,7 +1889,7 @@ export default function StaticProductPipelinePage() {
                   job.productType,
                   job.brand,
                   job.productTone,
-                  isPerfumeSceneId(job.sceneOverride) ? job.sceneOverride : null,
+                  guideSceneFor(job.productType, job.sceneOverride),
                 );
                 return (
                   <div
@@ -2083,7 +2084,7 @@ export default function StaticProductPipelinePage() {
                         )}
                       </div>
 
-                      {/* Escena del fondo. Perfumes: tarjetas con la paleta de
+                      {/* Escena del fondo. Todas las categorías: tarjetas con la paleta de
                           cada escena de la guía (se elige viendo el color, no
                           leyendo un código). Otras escenas ambientadas quedan en
                           un selector secundario. */}
@@ -2092,8 +2093,10 @@ export default function StaticProductPipelinePage() {
                         const general = (["lujo", "natural", "lifestyle", "romantico", "editorial", "studio"] as SceneCategory[])
                           .map((cat) => ({ cat, presets: getScenePresetsForType(job.productType).filter((p) => p.category === cat) }))
                           .filter((g) => g.presets.length > 0);
-                        const isGuide = job.productType === "perfume";
+                        const guideIds = GUIDE_SCENE_IDS_BY_TYPE[job.productType];
+                        const autoPlan = GUIDE_SCENES_BY_TONE[job.productType].mid;
                         const selected = job.sceneOverride ?? null;
+                        const selectedGuide = guideSceneFor(job.productType, selected);
                         const tile = (active: boolean) =>
                           cn(
                             "group flex flex-col gap-1.5 rounded-lg border p-2 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
@@ -2107,7 +2110,7 @@ export default function StaticProductPipelinePage() {
                               <Palette className="h-3 w-3" strokeWidth={1.75} />
                               {sp.job.sceneLabel}
                             </p>
-                            {isGuide && (
+                            {(
                               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-7">
                                 <button
                                   type="button"
@@ -2117,15 +2120,15 @@ export default function StaticProductPipelinePage() {
                                   title={sp.job.sceneAutoHint}
                                 >
                                   <span className="flex h-6 overflow-hidden rounded">
-                                    {[PERFUME_SCENES.P01.palette[1], PERFUME_SCENES.P03.palette[0], PERFUME_SCENES.P02.palette[0]].map((hex) => (
-                                      <span key={hex} className="flex-1" style={{ backgroundColor: hex }} />
+                                    {[autoPlan.adaptive, autoPlan.hero, autoPlan.vertical].map((id) => GUIDE_SCENES[id].palette[0]).map((hex, i) => (
+                                      <span key={`${hex}-${i}`} className="flex-1" style={{ backgroundColor: hex }} />
                                     ))}
                                   </span>
                                   <span className="text-[11px] font-medium text-gray-100">{sp.job.sceneAuto}</span>
                                   <span className="text-[10px] leading-tight text-gray-500">{sp.job.sceneAutoHint}</span>
                                 </button>
-                                {PERFUME_SCENE_IDS.map((id) => {
-                                  const scene = PERFUME_SCENES[id];
+                                {guideIds.map((id) => {
+                                  const scene = GUIDE_SCENES[id];
                                   return (
                                     <button
                                       key={id}
@@ -2151,12 +2154,12 @@ export default function StaticProductPipelinePage() {
                               </div>
                             )}
                             <select
-                              value={selected && !isPerfumeSceneId(selected) ? selected : ""}
+                              value={selected && !selectedGuide ? selected : ""}
                               onChange={(e) => updateJob(job.id, { sceneOverride: e.target.value || null })}
                               disabled={locked}
                               className="w-full rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-white disabled:opacity-50"
                             >
-                              <option value="">{isGuide ? sp.job.sceneOther : sp.job.sceneAuto}</option>
+                              <option value="">{sp.job.sceneOther}</option>
                               {general.map(({ cat, presets }) => (
                                 <optgroup key={cat} label={SCENE_CATEGORY_LABELS[cat]}>
                                   {presets.map((p) => (
@@ -2165,7 +2168,7 @@ export default function StaticProductPipelinePage() {
                                 </optgroup>
                               ))}
                             </select>
-                            {selected && !isPerfumeSceneId(selected) && (
+                            {selected && !selectedGuide && (
                               <p className="text-[10px] leading-tight text-gray-500">{findScenePreset(selected)?.description}</p>
                             )}
                           </div>
