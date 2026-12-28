@@ -103,6 +103,12 @@ export const UNISTYLES_LAYOUTS = {
   hero: { x: 0.64, supportY: 0.82, maxW: 0.46, maxH: 0.58, shadow: 'soft', anchor: 'detect' },
   // 9:16: centrado; arriba queda aire para la UI de Stories.
   vertical: { x: 0.5, supportY: 0.8, maxW: 0.63, maxH: 0.42, shadow: 'soft', anchor: 'detect' },
+  // Bodegones (escenas L): la utilería va en los bordes y el centro queda libre,
+  // así que el producto va centrado y más pequeño. Medido 2026-12-28: con el
+  // layout de catálogo (0.66 de alto) el frasco se veía gigante junto a la vela.
+  stillCatalog: { x: 0.5, supportY: 0.82, maxW: 0.46, maxH: 0.5, shadow: 'soft', anchor: 'detect' },
+  stillHero: { x: 0.5, supportY: 0.82, maxW: 0.5, maxH: 0.55, shadow: 'soft', anchor: 'detect' },
+  stillVertical: { x: 0.5, supportY: 0.8, maxW: 0.5, maxH: 0.4, shadow: 'soft', anchor: 'detect' },
 } as const satisfies Record<string, ProductLayout>;
 
 /**
@@ -299,7 +305,10 @@ export type BeautySceneId =
   | 'D01' | 'D02' | 'D03' | 'D04' | 'D05' | 'D06'
   | 'M01' | 'M02' | 'M03' | 'M04' | 'M05' | 'M06';
 
-export type GuideSceneId = PerfumeSceneId | BeautySceneId;
+/** Bodegones de lujo: valen para cualquier tipo de producto. */
+export type StillLifeSceneId = 'L01' | 'L02' | 'L03' | 'L04' | 'L05' | 'L06' | 'L07';
+
+export type GuideSceneId = PerfumeSceneId | BeautySceneId | StillLifeSceneId;
 
 /** Misma forma que PerfumeScene, para cualquier categoría de la guía. */
 export interface GuideScene extends Omit<PerfumeScene, 'id'> {
@@ -393,17 +402,79 @@ export const BEAUTY_SCENES: Record<BeautySceneId, GuideScene> = {
     'broad low warm beige cylindrical platform, cream wall, soft curved shadow, soft directional light from the upper left'),
 };
 
-/** Todas las escenas de la guía, por ID. */
-export const GUIDE_SCENES: Record<GuideSceneId, GuideScene> = { ...PERFUME_SCENES, ...BEAUTY_SCENES };
+// ---------------------------------------------------------------------------
+// Bodegones de lujo (L). La dueña rechazó el set vacío ("no veo el lujo",
+// 2026-12-28): el lujo lo da la utilería con luz cálida lateral, no una mesa
+// sola. L01–L03 son neutros (estilo "old money"); L04–L07 siguen el carácter
+// del producto (floral, cítrico, amaderado, fresco). Aquí SÍ hay objetos, pero
+// en los bordes ("far left/right edge") y con el centro libre para el producto.
+// Ver ADR-0019 y providers.md §3.12.
+// ---------------------------------------------------------------------------
 
-/** Las seis escenas que le tocan a cada tipo de producto (orden de la guía). */
+const STILL_PREFIX = 'Close-up still life at eye level, ';
+const STILL_SUFFIX = ', wide empty centre, photorealistic editorial still life photography, sharp focus';
+
+function stillLife(
+  id: StillLifeSceneId,
+  name: string,
+  palette: readonly string[],
+  bestFor: string,
+  set: string,
+): GuideScene {
+  return { id, name, palette, bestFor, prompt: STILL_PREFIX + set + STILL_SUFFIX };
+}
+
+const TABLETOP = 'tabletop filling the lower half down to the bottom edge of the frame';
+
+export const STILL_LIFE_SCENES: Record<StillLifeSceneId, GuideScene> = {
+  L01: stillLife('L01', 'Walnut Library', ['#3B2A1E', '#5A4A32', '#C5A55A'], 'Envases claros o de color; look clásico',
+    `dark walnut ${TABLETOP}, deep olive-brown painted backdrop softly out of focus, stacked antique leather books and a brass candlestick at the far left edge, one lit candle glowing at the far right edge, warm low-key side light, rich soft shadows`),
+  L02: stillLife('L02', 'Ivory Marble Salon', ['#F3EDE6', '#FAF8F5', '#C5A55A'], 'Cualquier envase; el más seguro para oscuros',
+    `honed ivory marble ${TABLETOP}, cream panelled wall softly out of focus with warm afternoon window light, small brass tray and fresh white flowers at the far left edge, folded silk ribbon at the far right edge, soft golden side light, gentle shadows`),
+  L03: stillLife('L03', 'Black Marble & Gold', ['#1A1A1A', '#3A3F45', '#C5A55A'], 'Envases claros o dorados; campaña',
+    `polished black marble ${TABLETOP} with fine gold veins, matte charcoal backdrop softly out of focus, one brushed gold pedestal dish at the far left edge, warm candle glow at the far right edge, dramatic warm side light with soft rim`),
+  L04: stillLife('L04', 'Floral', ['#F3E3E1', '#FAF8F5', '#E6B8B7'], 'Aromas o fórmulas florales',
+    `honed ivory marble ${TABLETOP}, soft blush plaster wall out of focus, fresh pink peonies and loose petals at the far left edge, a few petals at the far right edge, soft morning window light`),
+  L05: stillLife('L05', 'Cítrico', ['#F3EDE6', '#EDD9A3', '#E8962E'], 'Aromas cítricos, vitamina C, verano',
+    `pale limestone ${TABLETOP}, warm cream wall out of focus, whole tangerines with green leaves at the far left edge, one cut orange slice at the far right edge, bright warm sunlight with crisp leaf shadows`),
+  L06: stillLife('L06', 'Amaderado', ['#3B2A1E', '#6B4A2E', '#C5A55A'], 'Aromas amaderados, ámbar, especias',
+    `dark walnut ${TABLETOP}, deep brown backdrop out of focus, cedar wood pieces and cinnamon sticks at the far left edge, a small brass dish with amber resin at the far right edge, warm low-key side light`),
+  L07: stillLife('L07', 'Fresco marino', ['#E6EEF0', '#A9C7D1', '#24635F'], 'Aromas frescos o acuáticos, limpieza',
+    `wet pale stone ${TABLETOP}, soft sea-blue wall out of focus, white sea shells and coarse sea salt at the far left edge, green eucalyptus sprig at the far right edge, clear cool daylight with water light reflections`),
+};
+
+export const STILL_LIFE_IDS = Object.keys(STILL_LIFE_SCENES) as StillLifeSceneId[];
+
+export function isStillLifeId(v: unknown): v is StillLifeSceneId {
+  return typeof v === 'string' && v in STILL_LIFE_SCENES;
+}
+
+/**
+ * Bodegón automático según el tono del envase. Sólo los tres neutros: el
+ * carácter (floral, cítrico…) no se puede leer de la foto, lo elige la dueña.
+ * Envase oscuro → siempre mármol marfil (en nogal o mármol negro se funde).
+ */
+export const STILL_LIFE_BY_TONE: Record<ProductTone, Record<StaticFormatKey, StillLifeSceneId>> = {
+  dark: { adaptive: 'L02', hero: 'L02', vertical: 'L02' },
+  light: { adaptive: 'L01', hero: 'L03', vertical: 'L01' },
+  mid: { adaptive: 'L02', hero: 'L01', vertical: 'L03' },
+};
+
+/** Todas las escenas, por ID. */
+export const GUIDE_SCENES: Record<GuideSceneId, GuideScene> = {
+  ...STILL_LIFE_SCENES,
+  ...PERFUME_SCENES,
+  ...BEAUTY_SCENES,
+};
+
+/** Escenas de cada tipo: primero los 7 bodegones (comunes), luego las 6 de la guía. */
 export const GUIDE_SCENE_IDS_BY_TYPE: Record<StaticProductType, readonly GuideSceneId[]> = {
-  perfume: ['P01', 'P02', 'P03', 'P04', 'P05', 'P06'],
-  cream: ['B01', 'B02', 'B03', 'B04', 'B05', 'B06'],
-  facial: ['F01', 'F02', 'F03', 'F04', 'F05', 'F06'],
-  sunscreen: ['S01', 'S02', 'S03', 'S04', 'S05', 'S06'],
-  deodorant: ['D01', 'D02', 'D03', 'D04', 'D05', 'D06'],
-  makeup: ['M01', 'M02', 'M03', 'M04', 'M05', 'M06'],
+  perfume: [...STILL_LIFE_IDS, 'P01', 'P02', 'P03', 'P04', 'P05', 'P06'],
+  cream: [...STILL_LIFE_IDS, 'B01', 'B02', 'B03', 'B04', 'B05', 'B06'],
+  facial: [...STILL_LIFE_IDS, 'F01', 'F02', 'F03', 'F04', 'F05', 'F06'],
+  sunscreen: [...STILL_LIFE_IDS, 'S01', 'S02', 'S03', 'S04', 'S05', 'S06'],
+  deodorant: [...STILL_LIFE_IDS, 'D01', 'D02', 'D03', 'D04', 'D05', 'D06'],
+  makeup: [...STILL_LIFE_IDS, 'M01', 'M02', 'M03', 'M04', 'M05', 'M06'],
 };
 
 export function isGuideSceneId(v: unknown): v is GuideSceneId {
@@ -456,8 +527,13 @@ export const GUIDE_SCENES_BY_TONE: Record<
 function guideFormat(key: StaticFormatKey, id: GuideSceneId): StaticFormatRecipe {
   const scene = GUIDE_SCENES[id];
   const ratio = key === 'adaptive' ? 'catálogo 1:1' : key === 'hero' ? 'hero 4:5' : 'social 9:16';
+  const still = isStillLifeId(id);
   const layout =
-    key === 'adaptive' ? UNISTYLES_LAYOUTS.catalog : key === 'hero' ? UNISTYLES_LAYOUTS.hero : UNISTYLES_LAYOUTS.vertical;
+    key === 'adaptive'
+      ? still ? UNISTYLES_LAYOUTS.stillCatalog : UNISTYLES_LAYOUTS.catalog
+      : key === 'hero'
+        ? still ? UNISTYLES_LAYOUTS.stillHero : UNISTYLES_LAYOUTS.hero
+        : still ? UNISTYLES_LAYOUTS.stillVertical : UNISTYLES_LAYOUTS.vertical;
   return {
     recipeId: `guide-${id.toLowerCase()}.${key}.v1`,
     label: `${id} ${scene.name} (${ratio})`,
@@ -485,7 +561,9 @@ export function getAdaptiveBgConfig(
   guideScene?: GuideSceneId | null,
 ): AdaptiveBgConfig {
   const chosen = guideSceneFor(productType, guideScene);
-  const plan = GUIDE_SCENES_BY_TONE[productType][tone ?? 'mid'];
+  // Automático = bodegón por tono (ADR-0019). Las escenas de la guía siguen
+  // disponibles a mano; GUIDE_SCENES_BY_TONE queda como referencia de la guía.
+  const plan: Record<StaticFormatKey, GuideSceneId> = STILL_LIFE_BY_TONE[tone ?? 'mid'];
   const pick = (key: StaticFormatKey) => chosen ?? plan[key];
   const formats: Record<StaticFormatKey, StaticFormatRecipe> = {
     adaptive: guideFormat('adaptive', pick('adaptive')),

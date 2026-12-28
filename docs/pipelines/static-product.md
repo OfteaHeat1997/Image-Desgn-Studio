@@ -140,6 +140,16 @@ A diferencia de un pipeline genérico "bg-remove + white bg", este pipeline **de
 
 **Desde 2026-12-28 ([ADR-0018](../decisions/0018-escenas-de-la-guia-para-toda-belleza.md)) las seis categorías usan las escenas de la guía**; la marca del fabricante ya no decide el fondo, solo fija el seed. Antes de esa fecha cremas, bloqueador, desodorante, facial y maquillaje usaban fondos por marca (mármol "La Mer", playa "Coppertone", negro "MAC"). Las 36 escenas, la tabla tono → escena por formato y el encuadre viven en `src/lib/pipelines/static-product.ts` (`GUIDE_SCENES`, `GUIDE_SCENES_BY_TONE`, `SET_PREFIX`).
 
+**Fondo automático = bodegón de lujo (desde 2026-12-28, [ADR-0019](../decisions/0019-bodegones-de-lujo-por-defecto.md)).** La tabla de arriba describe las escenas de la guía, que ahora se eligen a mano. Si no se elige nada, los seis tipos usan un bodegón según el tono del envase (`STILL_LIFE_BY_TONE`):
+
+| Tono del envase | Catálogo 1:1 | Hero 4:5 | Social 9:16 |
+|---|---|---|---|
+| Oscuro | L02 Ivory Marble Salon | L02 | L02 |
+| Claro | L01 Walnut Library | L03 Black Marble & Gold | L01 |
+| Medio / sin medir | L02 | L01 | L03 |
+
+El selector de escena muestra primero los siete bodegones (L01–L03 neutros; L04 Floral, L05 Cítrico, L06 Amaderado, L07 Fresco marino, que siguen el carácter del producto y solo se eligen a mano) y después las seis escenas de la guía del tipo. En un bodegón el producto va centrado y más pequeño (`UNISTYLES_LAYOUTS.still*`) porque la utilería ocupa los bordes. Medido en [providers.md §3.12](../providers.md).
+
 **Encuadre (medido 2026-12-28).** Todas las escenas piden una mesa en primer plano a la altura del ojo, con la superficie llegando al borde inferior de la foto. Con el texto anterior ("front-view luxury studio", "floor") Flux dibujaba un cuarto entero y el producto se veía gigante o en el piso. Resultado y casos abiertos en [providers.md §3.11](../providers.md).
 
 ### Cómo decide el pipeline

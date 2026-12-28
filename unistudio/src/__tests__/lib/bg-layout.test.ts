@@ -126,6 +126,9 @@ import {
   getAdaptiveBgConfig,
   guideSceneFor,
   GUIDE_SCENES,
+  BEAUTY_SCENES,
+  STILL_LIFE_SCENES,
+  STILL_LIFE_BY_TONE,
   GUIDE_SCENE_IDS_BY_TYPE,
   GUIDE_SCENES_BY_TONE,
   PERFUME_SCENES,
@@ -151,27 +154,48 @@ describe('classifyProductTone + recetas de contraste', () => {
     expect(classifyProductTone(px([10, 10, 10], 10))).toBe('mid'); // casi sin píxeles
   });
 
-  it('perfume: cada formato una escena de color distinta de la guía, según el tono', () => {
-    const dark = getAdaptiveBgConfig('perfume', 'esika', 'dark');
-    // frasco oscuro: nunca Noir Gold (P02), y el teal de marca (P03) presente
-    const darkIds = [dark.formats?.adaptive, dark.formats?.hero, dark.formats?.vertical].map((f) => f?.recipeId);
-    expect(darkIds).toEqual(['guide-p01.adaptive.v1', 'guide-p03.hero.v1', 'guide-p05.vertical.v1']);
-    expect(new Set(darkIds.map((id) => id?.split('.')[0])).size).toBe(3);
-    // frasco claro: contraste oscuro Noir Gold en el hero
-    expect(getAdaptiveBgConfig('perfume', 'esika', 'light').formats?.hero?.recipeId).toBe('guide-p02.hero.v1');
-    const light = getAdaptiveBgConfig('perfume', 'esika', 'light');
-    expect(light.prompt).toBe(light.formats?.adaptive?.prompt);
+  it('automático: bodegón por tono para todos los tipos; envase oscuro siempre en mármol marfil', () => {
+    for (const type of ['perfume', 'cream', 'facial', 'sunscreen', 'deodorant', 'makeup'] as const) {
+      const dark = getAdaptiveBgConfig(type, 'esika', 'dark');
+      const darkIds = [dark.formats?.adaptive, dark.formats?.hero, dark.formats?.vertical].map((f) => f?.recipeId);
+      expect(darkIds).toEqual(['guide-l02.adaptive.v1', 'guide-l02.hero.v1', 'guide-l02.vertical.v1']);
+      const light = getAdaptiveBgConfig(type, 'esika', 'light');
+      expect(light.formats?.hero?.recipeId).toBe('guide-l03.hero.v1');
+      expect(light.prompt).toBe(light.formats?.adaptive?.prompt);
+      expect(getAdaptiveBgConfig(type, 'esika').formats?.adaptive?.recipeId).toBe('guide-l02.adaptive.v1');
+    }
+    // sólo los tres neutros: el carácter (L04–L07) lo elige la dueña
+    for (const tone of ['dark', 'light', 'mid'] as const) {
+      for (const id of Object.values(STILL_LIFE_BY_TONE[tone])) expect(['L01', 'L02', 'L03']).toContain(id);
+    }
+    for (const id of Object.values(STILL_LIFE_BY_TONE.dark)) {
+      expect(STILL_LIFE_SCENES[id].palette[0]).not.toMatch(/^#(1A|3B)/);
+    }
+  });
+
+  it('bodegón: producto centrado y más pequeño que en el catálogo vacío; a mano vale en cualquier tipo', () => {
+    const cfg = getAdaptiveBgConfig('deodorant', 'yanbal', 'mid', 'L06');
+    expect(cfg.formats?.adaptive?.prompt).toBe(STILL_LIFE_SCENES.L06.prompt);
+    expect(cfg.formats?.hero?.layout.x).toBe(0.5);
+    expect(cfg.formats?.adaptive?.layout.maxH).toBeLessThan(0.66);
+    expect(guideSceneFor('makeup', 'L04')).toBe('L04');
+    for (const scene of Object.values(STILL_LIFE_SCENES)) {
+      // 479 caracteres corrieron bien en Flux Schnell (ronda 5, 2026-12-28).
+      expect(scene.prompt.length).toBeLessThan(480);
+      expect(scene.prompt).toContain('wide empty centre');
+      expect(scene.prompt).toMatch(/far left edge.*far right edge/);
+    }
   });
 
   it('belleza: cada tipo tiene sus 6 escenas de la guía y 3 distintas por formato', () => {
     for (const type of ['cream', 'facial', 'sunscreen', 'deodorant', 'makeup'] as const) {
-      expect(GUIDE_SCENE_IDS_BY_TYPE[type]).toHaveLength(6);
+      expect(GUIDE_SCENE_IDS_BY_TYPE[type]).toHaveLength(13);
       for (const tone of ['dark', 'light', 'mid'] as const) {
         const plan = GUIDE_SCENES_BY_TONE[type][tone];
         const ids = [plan.adaptive, plan.hero, plan.vertical];
         expect(new Set(ids).size).toBe(3);
         for (const id of ids) expect(GUIDE_SCENE_IDS_BY_TYPE[type]).toContain(id);
-        const cfg = getAdaptiveBgConfig(type, 'yanbal', tone);
+        const cfg = getAdaptiveBgConfig(type, 'yanbal', tone, plan.adaptive);
         expect(cfg.bgMode).toBe('fast');
         expect(cfg.formats?.adaptive?.recipeId).toBe(`guide-${plan.adaptive.toLowerCase()}.adaptive.v1`);
       }
@@ -194,7 +218,7 @@ describe('classifyProductTone + recetas de contraste', () => {
     expect(guideSceneFor('cream', 'P02')).toBeNull();
     expect(guideSceneFor('cream', 'mesa-elegante')).toBeNull();
     const cfg = getAdaptiveBgConfig('cream', 'other', 'mid', 'P02');
-    expect(cfg.formats?.adaptive?.recipeId).toBe('guide-b01.adaptive.v1');
+    expect(cfg.formats?.adaptive?.recipeId).toBe('guide-l02.adaptive.v1');
   });
 
   it('escena elegida a mano manda en los 3 formatos, con layout propio de cada uno', () => {
@@ -207,6 +231,10 @@ describe('classifyProductTone + recetas de contraste', () => {
 
   it('prompts de la guía: cortos, sin hex y sin nombrar el producto (Schnell lo dibujaría)', () => {
     for (const scene of Object.values(GUIDE_SCENES)) {
+      expect(scene.prompt).not.toMatch(/#[0-9a-f]{6}/i);
+      expect(scene.prompt).not.toMatch(/\b(bottle|perfume|product|no )\b/i);
+    }
+    for (const scene of [...Object.values(PERFUME_SCENES), ...Object.values(BEAUTY_SCENES)]) {
       // 414 + sufijo de la página corrió bien en 5 de 5 (2026-12-28).
       expect(scene.prompt.length).toBeLessThan(420);
       expect(scene.prompt).not.toMatch(/#[0-9a-f]{6}/i);

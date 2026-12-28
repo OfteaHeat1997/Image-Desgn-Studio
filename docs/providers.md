@@ -282,7 +282,19 @@ Por la ruta real (`applyJewelryByReference`): pulsera en muñeca, pulsera sosten
 | 3 | Perfumes con el mismo encuadre; "floor" → "tabletop" | ❌ P03 vertical: el frasco cuelga del borde frontal de la mesa (`r3-P03-edge`) |
 | 4 | "the surface fills the lower half down to the bottom edge of the frame" | ✅ 4 de 5 apoyados y a escala (P01, P02, B03, D03). ❌ P03 vertical sigue mostrando el canto de la mesa bajo el frasco (`r4-P03-edge`) |
 
-**Abierto:** P03 en 9:16. Van tres rondas de prompt sobre ese caso; lo siguiente es medir, no otro prompt: (a) si `findSupportLine` está eligiendo el canto frontal en vez de la superficie, (b) otro generador de fondos. **SIN VERIFICAR:** las otras 31 escenas (solo se probaron B01, B03, S01, D03, P01, P02, P03) y si el resultado ya se lee como "lujo" — eso lo juzga la dueña.
+**Abierto (ya no es el fondo automático desde §3.12, sigue elegible a mano):** P03 en 9:16. Van tres rondas de prompt sobre ese caso; lo siguiente es medir, no otro prompt: (a) si `findSupportLine` está eligiendo el canto frontal en vez de la superficie, (b) otro generador de fondos. **SIN VERIFICAR:** las otras 31 escenas (solo se probaron B01, B03, S01, D03, P01, P02, P03) y si el resultado ya se lee como "lujo" — eso lo juzga la dueña.
+
+### 3.12 Bodegones de lujo: el lujo lo da la utilería, no el set vacío (Estáticos, 2026-12-28)
+
+Mismo proveedor y mismo costo que §3.11 (Flux Schnell, $0.003, producto real compuesto con Sharp). Lo que cambió es la escena. La dueña rechazó el set vacío de la ronda 4 ("no tiene nada de lujoso"); las rondas siguientes copian la composición de fotos de campaña de Jo Malone London (bodegón cerrado, utilería en los bordes, luz cálida lateral). Decisión en [ADR-0019](decisions/0019-bodegones-de-lujo-por-defecto.md). Imágenes en `docs/research/img/2026-12-28-beauty-scenes/`.
+
+| Ronda | Qué se probó | Resultado |
+|---|---|---|
+| 5 | Tres bodegones neutros (nogal + libros + vela, mármol marfil + flores, mármol negro + oro), prompts de prueba; perfume, loción y desodorante | ✅ PROBADO 5 de 5 apoyados (`r5-*`). ❌ En 1:1 el frasco se ve demasiado grande junto a la vela |
+| 6 | Cuatro bodegones por carácter (floral, cítrico, amaderado, fresco), 4:5, mismo perfume | ✅ PROBADO 4 de 4 apoyados (`r6-*`). Solo ilustración: no se verificaron las notas reales del perfume |
+| 7 | Recetas ya en el código (`STILL_LIFE_SCENES`, layouts `still*`): automático para envase claro (L01 1:1, L03 4:5, L01 9:16) y oscuro (L02 1:1, L02 9:16) | ✅ PROBADO 5 de 5 apoyados y a escala (`r7-*`). El layout nuevo corrige el tamaño del 1:1 |
+
+Gasto de las tres rondas: 14 imágenes ≈ $0.04. **SIN VERIFICAR:** aprobación de la dueña sobre la ronda 7; bodegones con crema, bloqueador, facial y maquillaje dentro de la app; L04–L07 en 1:1 y 9:16; productos anchos frente a la utilería. **HIPÓTESIS:** un generador más caro daría más realismo en la utilería; no se midió.
 
 ## 4. Precios verificados (2026-08-14)
 

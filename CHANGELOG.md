@@ -1,5 +1,15 @@
 # UniStudio — Changelog
 
+## 2026-12-28 — Fondos de lujo: bodegones en vez de mesa vacía (rama `dev`, sin desplegar)
+
+El fondo automático de Estáticos ahora es un bodegón (madera de nogal con libros y vela, mármol marfil
+con flores, mármol negro con oro), elegido según el tono del envase, para los seis tipos de producto
+([ADR-0019](docs/decisions/0019-bodegones-de-lujo-por-defecto.md)). Cuatro bodegones más siguen el
+carácter del producto (floral, cítrico, amaderado, fresco marino) y se eligen a mano en el selector.
+Las escenas de la guía siguen disponibles. Medido el 2026-12-28: 5 de 5 imágenes con las recetas del
+código quedaron apoyadas y a escala (`docs/providers.md` §3.12). Falta la aprobación de la dueña y
+probar los otros tipos de producto dentro de la app. **Vive en la rama `dev`; producción no cambió.**
+
 ## 2026-12-28 — Belleza con la identidad de la tienda (rama `dev`, sin desplegar)
 
 Cremas, bloqueador, desodorante, limpieza facial y maquillaje ahora usan las escenas de la guía de

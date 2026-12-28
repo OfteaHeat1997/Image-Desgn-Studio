@@ -46,7 +46,7 @@ import {
   type ProductTone,
   GUIDE_SCENES,
   GUIDE_SCENE_IDS_BY_TYPE,
-  GUIDE_SCENES_BY_TONE,
+  STILL_LIFE_BY_TONE,
   guideSceneFor,
   PRODUCT_TYPE_LABELS,
   BRAND_LABELS,
@@ -2094,7 +2094,7 @@ export default function StaticProductPipelinePage() {
                           .map((cat) => ({ cat, presets: getScenePresetsForType(job.productType).filter((p) => p.category === cat) }))
                           .filter((g) => g.presets.length > 0);
                         const guideIds = GUIDE_SCENE_IDS_BY_TYPE[job.productType];
-                        const autoPlan = GUIDE_SCENES_BY_TONE[job.productType].mid;
+                        const autoPlan = STILL_LIFE_BY_TONE.mid;
                         const selected = job.sceneOverride ?? null;
                         const selectedGuide = guideSceneFor(job.productType, selected);
                         const tile = (active: boolean) =>
