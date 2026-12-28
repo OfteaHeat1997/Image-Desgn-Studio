@@ -47,6 +47,7 @@ La pregunta que resuelve cada cuadrante:
 | [`reference/video-audio.md`](reference/video-audio.md) | 7 proveedores de video, 5 de avatar, 2 de voz |
 | [`modules/README.md`](modules/README.md) | Índice de los 18 módulos ⚠️ |
 | [`inventory.md`](inventory.md) | Catálogo de Unistyles: 486 productos, 9 categorías |
+| [`research/auditoria-web-unistyles-2026-12-28.md`](research/auditoria-web-unistyles-2026-12-28.md) | Qué imágenes usa la web de Unistyles, qué produce UniStudio y qué falta entre los dos (medido 2026-12-28) |
 | [`design-system.md`](design-system.md) | Tokens de diseño, color, tipografía |
 
 ⚠️ `modules/README.md` no se actualiza desde el **2026-04-20** y contradice a `providers.md` en el proveedor de try-on (dice SeedDream primario; el default real es Uwear desde el 2026-08-08). **`providers.md` es la fuente de verdad.**
