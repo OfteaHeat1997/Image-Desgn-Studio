@@ -12,6 +12,7 @@ export interface PagesCopy {
   gallery: { title: string; subtitle: string; totalSuffix: string };
   batch: { title: string; subtitle: string };
   brandKit: { title: string; subtitle: string };
+  webBanner: { title: string; subtitle: string };
   agent: { title: string; subtitle: string };
   workflows: { title: string; subtitle: string };
   architecture: { title: string; subtitle: string };
@@ -35,6 +36,11 @@ export const PAGES_ES: PagesCopy = {
     title: 'Tu Kit de Marca',
     subtitle:
       'Define la identidad de tu marca: logo, colores y marca de agua. Se aplica automáticamente en todas las fotos.',
+  },
+  webBanner: {
+    title: 'Banner para tu web',
+    subtitle:
+      'Convierte una foto terminada en la imagen del carrusel de tu tienda: mismo archivo para computador y celular, con la persona o el producto al centro.',
   },
   agent: {
     title: '¿Qué querés procesar?',
@@ -82,6 +88,11 @@ export const PAGES_EN: PagesCopy = {
     title: 'Your Brand Kit',
     subtitle:
       "Define your brand identity: logo, colors and watermark. It's applied automatically across every photo.",
+  },
+  webBanner: {
+    title: 'Banner for your site',
+    subtitle:
+      'Turn a finished photo into the carousel image of your store: one file for desktop and phone, with the person or product in the centre.',
   },
   agent: {
     title: 'What do you want to process?',

@@ -3,7 +3,7 @@
 > **Tipo Diátaxis:** *Reference*. Describe **qué existe**, sin enseñar ni argumentar.
 > Para el porqué del diseño, ver [`../architecture.md`](../architecture.md). Para qué proveedor corre cada paso y cuánto cuesta, ver [`../providers.md`](../providers.md).
 >
-> **52 rutas** en `unistudio/src/app/api/`. Verificado contra el código y `vercel.json` el **2026-08-26**; timeouts corregidos el **2026-12-21**.
+> **53 rutas** en `unistudio/src/app/api/`. Verificado contra el código y `vercel.json` el **2026-08-26**; timeouts corregidos el **2026-12-21**; `/api/web-banner` añadida el **2026-12-28**.
 > `maxDuration` en segundos. Autoridad: override en `unistudio/vercel.json` → si no hay, `export const maxDuration` del `route.ts` → si no hay, el default de Vercel (300 s). El glob `src/app/api/**/*.ts` → 60 s se **quitó el 2026-12-21**: le ganaba a los overrides (medido: `/api/tryon` cortado a los 62 s con `FUNCTION_INVOCATION_TIMEOUT` pese a su override de 300 s).
 
 ---
@@ -20,6 +20,7 @@
 | `/api/outpaint` | POST | 120 | Extiende la imagen a 14 formatos de plataforma |
 | `/api/upscale` | POST | 300 | Real-ESRGAN → Clarity → Aura SR |
 | `/api/macro-crop` | POST | 300 | Recorte macro con Sharp, sin IA. $0 |
+| `/api/web-banner` | POST | 300 | Archivo para un espacio de la web de Unistyles con Sharp, sin IA. Hoy: `slot: hero` → 1920×1080. `fill: extend` continúa el fondo a los lados, `crop` recorta. $0 |
 | `/api/photo-clean` | POST | 120 | Limpia texto y ruido de la foto (Flux Kontext Pro) |
 | `/api/validate-bg` | POST | 300 | Valida que el fondo generado cumpla los requisitos |
 

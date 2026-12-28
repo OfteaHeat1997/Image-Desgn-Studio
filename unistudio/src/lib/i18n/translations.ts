@@ -68,6 +68,7 @@ interface UtilityCopy {
   title: string;
   icon: string;
   benefit: string;
+  /** Vídeo de muestra de la tarjeta. Vacío = la tarjeta no muestra vídeo. */
   video: string;
 }
 
@@ -87,7 +88,7 @@ export interface HomeCopy {
   dashboard: { title: string; subtitle: string };
   pipelines: { lingerie: PipelineCopy; beauty: PipelineCopy; jewelry: PipelineCopy };
   sections: { moreOptions: string; advancedTitle: string; show: string; hide: string };
-  utilities: { batch: UtilityCopy; editor: UtilityCopy; brandKit: UtilityCopy };
+  utilities: { batch: UtilityCopy; editor: UtilityCopy; brandKit: UtilityCopy; webBanner: UtilityCopy };
   modules: ModuleCopy[];
   cost: { free: string };
   nav: { gallery: string; workflows: string; docs: string };
@@ -165,6 +166,12 @@ const es: HomeCopy = {
       icon: '🎨',
       benefit: 'Tu logo, tus colores y tu marca de agua.',
       video: '/videos/brand-kit.mp4',
+    },
+    webBanner: {
+      title: 'Banner para tu web',
+      icon: '🖼️',
+      benefit: 'La foto del carrusel de tu tienda, lista para subir.',
+      video: '',
     },
   },
 
@@ -369,6 +376,12 @@ const en: HomeCopy = {
       icon: '🎨',
       benefit: 'Your logo, your colors and your watermark.',
       video: '/videos/brand-kit.mp4',
+    },
+    webBanner: {
+      title: 'Banner for your site',
+      icon: '🖼️',
+      benefit: 'Your store carousel photo, ready to upload.',
+      video: '',
     },
   },
 

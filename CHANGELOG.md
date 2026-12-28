@@ -1,5 +1,19 @@
 # UniStudio — Changelog
 
+## 2026-12-28 — Banner para tu web: la foto del carrusel de Unistyles
+
+Primera pieza de la auditoría de la web ([`docs/research/auditoria-web-unistyles-2026-12-28.md`](docs/research/auditoria-web-unistyles-2026-12-28.md), brecha B2).
+Nueva utilidad **/web-banner** (tarjeta en el inicio): recibe una foto terminada y entrega el JPG de
+1920×1080 que pide el carrusel de la tienda. La tienda usa un solo archivo para computador
+(caja 1432×810) y celular (caja ~375×690, solo el centro), así que la foto queda entera al centro y el
+fondo se continúa a los lados con los píxeles del borde — sin IA, $0 (`/api/web-banner`, Sharp).
+La pantalla muestra las dos cajas con el degradado y el texto de la tienda encima.
+
+Medido el 2026-12-28: foto vertical 1200×1500 de fondo liso → 1920×1080, 91 KB, sin costura visible;
+5 pruebas en `web-banner.test.ts`. Avisa si el borde no es fondo liso o si la foto se amplió.
+**Sin probar:** fotos con escena (para esas está "Recortar"). **Pendiente:** publicar directo en
+Directus (hoy se descarga y se sube a mano), tarjetas de categoría 3:4 y banner destacado.
+
 ## 2026-12-22 — Joyería en modelo: la persona se genera ya llevando TU pieza
 
 **Kontext descartado para este paso** ([ADR-0017](docs/decisions/0017-joyeria-en-modelo-por-referencia.md)).

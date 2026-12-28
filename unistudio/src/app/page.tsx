@@ -62,10 +62,11 @@ export default function HomePage() {
         {/* ── Utilities ──────────────────────────────────────────── */}
         <section className="mb-12">
           <SectionLabel>{t.sections.moreOptions}</SectionLabel>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
             <UtilityCard href="/batch" data={t.utilities.batch} />
             <UtilityCard href="/editor" data={t.utilities.editor} />
             <UtilityCard href="/brand-kit" data={t.utilities.brandKit} />
+            <UtilityCard href="/web-banner" data={t.utilities.webBanner} />
           </div>
         </section>
 
@@ -177,16 +178,18 @@ function UtilityCard({ href, data }: { href: string; data: UtilityCardData }) {
     >
       {/* Mini-video preview en utility cards */}
       <div className="relative aspect-[16/9] bg-surface-elevated overflow-hidden">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="metadata"
-          className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-default"
-        >
-          <source src={data.video} type="video/mp4" />
-        </video>
+        {data.video && (
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-default"
+          >
+            <source src={data.video} type="video/mp4" />
+          </video>
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-[rgba(12,12,14,0.85)] to-transparent" />
         <span className="absolute top-2 left-2 text-xl drop-shadow">{data.icon}</span>
       </div>

@@ -25,6 +25,7 @@
 | 19 | Macro Crop | `/api/macro-crop` | Sharp local (sin IA) | Joyería (paso "Detalle macro") |
 | 20 | Photo Clean | `/api/photo-clean` | Flux Kontext Pro | Joyería (paso 1: borra precio/título/marca de agua, conserva el exhibidor) |
 | 21 | Social Kit | `/api/social-kit` | Sharp (carrusel) + ffmpeg (reel), sin IA | Joyería (paso "Listo para Instagram") |
+| 22 | Web Banner | `/api/web-banner` | Sharp local (sin IA) | Ninguno todavía — utilidad `/web-banner` (carrusel de la web de Unistyles) |
 | 13 | Ad Creator | `/api/ad-create` | fal.ai + Replicate varios | Ninguno (uso manual) |
 | 14 | Analyze Image | `/api/analyze-image` | Claude Vision (Sonnet) + Sharp | Los 3 pipelines |
 | 15 | AI Prompt | `/api/prompt` | Claude Haiku | Ninguno (uso manual) |
