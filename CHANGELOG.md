@@ -1,5 +1,13 @@
 # UniStudio — Changelog
 
+## 2026-12-28 — El producto ya no "flota": reflejo y contacto (rama `dev`, sin desplegar)
+
+Al componer el producto sobre el fondo ahora se dibuja un reflejo suave de la base, una línea de
+contacto fina y la sombra del lado contrario a la luz de la escena; en bodegones el producto va un
+poco más pequeño. Sin costo de IA (Sharp). Medido el 2026-12-28 tras la prueba en vivo de la dueña:
+8 de 8 imágenes regeneradas muestran el apoyo (`docs/providers.md` §3.12, ronda 8). Pendiente: el
+producto sigue con la luz plana de su foto original.
+
 ## 2026-12-28 — Fondos de lujo: bodegones en vez de mesa vacía (rama `dev`, sin desplegar)
 
 El fondo automático de Estáticos ahora es un bodegón (madera de nogal con libros y vela, mármol marfil

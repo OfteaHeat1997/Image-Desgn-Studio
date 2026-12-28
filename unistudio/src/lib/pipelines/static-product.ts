@@ -106,9 +106,9 @@ export const UNISTYLES_LAYOUTS = {
   // Bodegones (escenas L): la utilería va en los bordes y el centro queda libre,
   // así que el producto va centrado y más pequeño. Medido 2026-12-28: con el
   // layout de catálogo (0.66 de alto) el frasco se veía gigante junto a la vela.
-  stillCatalog: { x: 0.5, supportY: 0.82, maxW: 0.46, maxH: 0.5, shadow: 'soft', anchor: 'detect' },
-  stillHero: { x: 0.5, supportY: 0.82, maxW: 0.5, maxH: 0.55, shadow: 'soft', anchor: 'detect' },
-  stillVertical: { x: 0.5, supportY: 0.8, maxW: 0.5, maxH: 0.4, shadow: 'soft', anchor: 'detect' },
+  stillCatalog: { x: 0.5, supportY: 0.82, maxW: 0.38, maxH: 0.5, shadow: 'soft', anchor: 'detect' },
+  stillHero: { x: 0.5, supportY: 0.82, maxW: 0.42, maxH: 0.55, shadow: 'soft', anchor: 'detect' },
+  stillVertical: { x: 0.5, supportY: 0.8, maxW: 0.44, maxH: 0.4, shadow: 'soft', anchor: 'detect' },
 } as const satisfies Record<string, ProductLayout>;
 
 /**

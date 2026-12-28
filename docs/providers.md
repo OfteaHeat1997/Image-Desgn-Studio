@@ -293,8 +293,11 @@ Mismo proveedor y mismo costo que §3.11 (Flux Schnell, $0.003, producto real co
 | 5 | Tres bodegones neutros (nogal + libros + vela, mármol marfil + flores, mármol negro + oro), prompts de prueba; perfume, loción y desodorante | ✅ PROBADO 5 de 5 apoyados (`r5-*`). ❌ En 1:1 el frasco se ve demasiado grande junto a la vela |
 | 6 | Cuatro bodegones por carácter (floral, cítrico, amaderado, fresco), 4:5, mismo perfume | ✅ PROBADO 4 de 4 apoyados (`r6-*`). Solo ilustración: no se verificaron las notas reales del perfume |
 | 7 | Recetas ya en el código (`STILL_LIFE_SCENES`, layouts `still*`): automático para envase claro (L01 1:1, L03 4:5, L01 9:16) y oscuro (L02 1:1, L02 9:16) | ✅ PROBADO 5 de 5 apoyados y a escala (`r7-*`). El layout nuevo corrige el tamaño del 1:1 |
+| 8 | Tanda en vivo en la app (perfume Vanilla y loción Ccori, 6 imágenes): la dueña dijo "el producto se ve como volando". Causa medida: la sombra negra no se ve sobre nogal ni mármol negro, no había reflejo y la sombra proyectada iba siempre a la derecha. Cambio en `composeWithLayout` (Sharp, $0): reflejo de la base que se desvanece, línea de oclusión fina bajo la base, sombra del lado contrario a la luz del fondo; producto más angosto en bodegones | ✅ PROBADO 8 de 8 regeneradas con reflejo y apoyo visibles (`r8-before-after-grounding`). ❌ Sigue abierto: el producto conserva la luz plana de su foto de catálogo, no la luz cálida lateral de la escena |
 
-Gasto de las tres rondas: 14 imágenes ≈ $0.04. **SIN VERIFICAR:** aprobación de la dueña sobre la ronda 7; bodegones con crema, bloqueador, facial y maquillaje dentro de la app; L04–L07 en 1:1 y 9:16; productos anchos frente a la utilería. **HIPÓTESIS:** un generador más caro daría más realismo en la utilería; no se midió.
+Gasto de las rondas 5 a 8: 22 imágenes de prueba ≈ $0.07, más $0.078 de la tanda en vivo. **SIN VERIFICAR (ronda 8):** aprobación de la dueña; un relighting del producto (IC-Light v2 en fal existe; no se midió si conserva el texto de la etiqueta, y redibujar el producto va contra ADR-0004).
+
+Rondas 5 a 7 — nota original: 14 imágenes ≈ $0.04. **SIN VERIFICAR:** aprobación de la dueña sobre la ronda 7; bodegones con crema, bloqueador, facial y maquillaje dentro de la app; L04–L07 en 1:1 y 9:16; productos anchos frente a la utilería. **HIPÓTESIS:** un generador más caro daría más realismo en la utilería; no se midió.
 
 ## 4. Precios verificados (2026-08-14)
 

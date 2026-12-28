@@ -105,7 +105,7 @@ Layouts (x · base y de respaldo · máx. ancho × alto): catálogo 0.50 · 0.80
 2. Escala uniforme hasta tocar el primer límite.
 3. Mide la huella de la base (el 3 % inferior) y la centra en `x`.
 4. **Busca el piso en el fondo generado** (`findSupportLine`, con `anchor: 'detect'`): en un sondeo de 256 filas, mira la franja de columnas donde irá el producto y busca aristas horizontales (pared→piso, cantos de una plataforma). Con dos aristas (canto trasero y delantero), la base va sobre la superficie; con una sola (horizonte), va un tercio del piso por delante. Si no hay arista clara (barrido continuo), usa `supportY` fijo. Motivo: Flux no respeta una altura de piso fija. Medido el 2026-12-21: en el 9:16 la base quedaba en 0.73 y el piso dibujado en 0.88, con el frasco flotando. El 2026-12-22, con la detección, el frasco quedó apoyado en los 3 formatos de Vibranza (plinto P01, piso P03, repisa P05).
-5. Compone en orden: fondo → sombra proyectada (hacia la derecha) → sombra de contacto → producto.
+5. Compone en orden: fondo → reflejo de la base (copia volteada que se desvanece; más fuerte en superficies oscuras) → sombra proyectada (del lado contrario a la luz del fondo) → sombra de contacto → línea de oclusión bajo la base → producto. Desde 2026-12-28: sin reflejo ni oclusión el producto se leía "flotando" sobre superficies oscuras ([providers.md §3.12](../providers.md), ronda 8).
 
 **Reglas de prompt:** solo lenguaje positivo y tonos en palabras, nunca hex. Flux Schnell dibuja lo que se nombra, aunque sea con "no", y no respeta códigos hex.
 

@@ -632,6 +632,26 @@ async function measureFootprint(buffer: Buffer): Promise<{ left: number; right: 
 }
 
 /**
+ * Lee del fondo lo que hace falta para integrar el producto: qué tan clara es
+ * la superficie justo debajo de la base y de qué lado viene la luz.
+ */
+async function readScene(
+  bgBuffer: Buffer,
+  canvas: { width: number; height: number },
+  under: { left: number; top: number; width: number },
+): Promise<{ surfaceLuma: number; lightFrom: 'left' | 'right' }> {
+  const bg = sharp(bgBuffer).resize(canvas.width, canvas.height, { fit: 'fill' }).removeAlpha();
+  const sides = await bg.clone().resize(2, 1, { fit: 'fill' }).greyscale().raw().toBuffer();
+  const lightFrom = sides[1] > sides[0] + 6 ? 'right' : 'left';
+  const left = Math.min(Math.max(0, Math.round(under.left)), canvas.width - 2);
+  const top = Math.min(Math.max(0, Math.round(under.top)), canvas.height - 2);
+  const width = Math.max(1, Math.min(Math.round(under.width), canvas.width - left));
+  const height = Math.max(1, Math.min(Math.round(canvas.height * 0.04), canvas.height - top));
+  const patch = await bg.clone().extract({ left, top, width, height }).greyscale().stats();
+  return { surfaceLuma: patch.channels[0].mean, lightFrom };
+}
+
+/**
  * Compone el producto (píxeles originales, nunca regenerados) sobre un fondo
  * ya del tamaño del lienzo, siguiendo un layout explícito:
  * fondo → sombra proyectada → sombra de contacto → producto.
@@ -681,32 +701,69 @@ async function composeWithLayout(
   if (layout.shadow === 'soft') {
     const cx = left + footCenterInProduct;
     const by = top + prodH; // base real tras el clamp
+    const scene = await readScene(bgBuffer, canvas, {
+      left: left + foot.left,
+      top: by,
+      width: footW,
+    });
+
+    // 1) Reflejo: copia volteada de la base que se desvanece hacia abajo. En una
+    // superficie oscura la sombra negra no se ve, así que el reflejo es lo que
+    // dice "está apoyado". Medido 2026-12-28: sin él, en nogal y mármol negro el
+    // producto se leía pegado encima (la dueña: "se ve como flotando").
+    const reflH = Math.min(Math.round(prodH * 0.38), canvas.height - by);
+    if (reflH > 8) {
+      const strength = scene.surfaceLuma < 90 ? 0.34 : scene.surfaceLuma < 170 ? 0.22 : 0.14;
+      const fade = Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${prodW}" height="${reflH}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity="${strength}"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="${prodW}" height="${reflH}" fill="url(#g)"/></svg>`,
+      );
+      const reflection = await sharp(resized)
+        .flip()
+        .extract({ left: 0, top: 0, width: prodW, height: reflH })
+        .composite([{ input: fade, blend: 'dest-in' }])
+        .blur(Math.max(0.6, prodW * 0.004))
+        .png()
+        .toBuffer();
+      layers.push({ input: reflection, left, top: by });
+    }
+
+    // 2) Sombras. La proyectada cae del lado contrario a la luz del fondo (antes
+    // iba siempre a la derecha, aunque la ventana estuviera a la derecha).
+    const dir = scene.lightFrom === 'right' ? -1 : 1;
     const contactRx = footW * 0.56;
     const contactRy = Math.max(6, footW * 0.06);
-    // Proyectada: sale de la base hacia la derecha (luz clave arriba-izquierda),
-    // apenas por detrás del producto, muy suave y de baja opacidad.
-    // Largo ~1.2× la huella: sombra presente pero corta (luz difusa, no sol duro).
     const castRx = footW * 0.75;
     const castRy = Math.max(10, footW * 0.12);
-    const castCx = cx + castRx * 0.6;
+    const castCx = cx + dir * castRx * 0.6;
     const castCy = by - castRy * 0.35;
+    // Línea de oclusión: banda muy fina y oscura justo donde la base toca la
+    // superficie. Es lo que ancla el objeto; la sombra de contacto ancha sola
+    // dejaba la base "despegada".
+    const occRx = footW * 0.5;
+    const occRy = Math.max(3, footW * 0.014);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}">
   <defs>
     <radialGradient id="contact" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#000" stop-opacity="0.55"/>
-      <stop offset="60%" stop-color="#000" stop-opacity="0.22"/>
+      <stop offset="0%" stop-color="#000" stop-opacity="0.6"/>
+      <stop offset="60%" stop-color="#000" stop-opacity="0.26"/>
       <stop offset="100%" stop-color="#000" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="cast" cx="30%" cy="50%" r="70%">
-      <stop offset="0%" stop-color="#000" stop-opacity="0.22"/>
+    <radialGradient id="cast" cx="${dir === 1 ? 30 : 70}%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="occ" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0.85"/>
+      <stop offset="75%" stop-color="#000" stop-opacity="0.6"/>
       <stop offset="100%" stop-color="#000" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <ellipse cx="${castCx.toFixed(1)}" cy="${castCy.toFixed(1)}" rx="${castRx.toFixed(1)}" ry="${castRy.toFixed(1)}" fill="url(#cast)"/>
   <ellipse cx="${cx.toFixed(1)}" cy="${by.toFixed(1)}" rx="${contactRx.toFixed(1)}" ry="${contactRy.toFixed(1)}" fill="url(#contact)"/>
+  <ellipse cx="${cx.toFixed(1)}" cy="${by.toFixed(1)}" rx="${occRx.toFixed(1)}" ry="${occRy.toFixed(1)}" fill="url(#occ)"/>
 </svg>`;
     const shadowPng = await sharp(Buffer.from(svg))
-      .blur(Math.max(1, Math.round(footW * 0.015)))
+      .blur(Math.max(1, Math.round(footW * 0.012)))
       .png()
       .toBuffer();
     layers.push({ input: shadowPng, left: 0, top: 0 });
