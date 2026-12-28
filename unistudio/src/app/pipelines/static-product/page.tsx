@@ -214,7 +214,7 @@ const INITIAL_STEPS: Record<StepKey, StepSnapshot> = {
 type LifestyleVideoAction = "auto" | "spray" | "mist" | "rotacion" | "luz" | "dolly-in";
 
 const LIFESTYLE_VIDEO_ACTIONS: { value: LifestyleVideoAction; label: string; promptHint: string }[] = [
-  { value: "auto",      label: "Automático (cinemático suave)", promptHint: "subtle camera dolly-in toward the fragrance bottle, soft golden hour light, premium fragrance commercial film, slow elegant motion" },
+  { value: "auto",      label: "Automático (cinemático suave)", promptHint: "locked-off static camera, the fragrance bottle stays perfectly still and unchanged with its label sharp, only the ambient light shimmers gently and soft highlights drift across the surface, no new objects, seamless calm loop" },
   { value: "spray",     label: "Spray de perfume", promptHint: "elegant feminine hand entering frame from the right, gracefully spraying the fragrance bottle in slow motion, soft mist particles dispersing in the air, golden hour backlight catching the mist, premium fragrance commercial cinematic" },
   { value: "mist",      label: "Aroma flotando", promptHint: "soft golden mist particles slowly floating around the fragrance bottle, ethereal aromatic clouds rising upward, dreamy slow motion, magical fragrance ad aesthetic" },
   { value: "rotacion",  label: "Rotación 360° suave", promptHint: "fragrance bottle slowly rotating 360 degrees on its base, smooth continuous motion, professional product showcase video, light catches different facets" },
@@ -1438,7 +1438,11 @@ export default function StaticProductPipelinePage() {
       // ejecuta si la usuaria activó el toggle generateVideo en el job.
       // Toma el frame del adaptive como starting image y lo anima con
       // wan-2.2-fast según la acción elegida (spray, mist, rotación...).
-      if (job.generateVideo && adaptiveRes.url) optionalTasks.push((async () => {
+      // El modelo devuelve la proporción de la imagen de partida: con el
+      // adaptativo 1:1 el video salía cuadrado (medido 2026-12-28, 624×624).
+      // Se parte del vertical 9:16; el adaptativo queda de respaldo.
+      const videoFrame = verticalRes.url || adaptiveRes.url;
+      if (job.generateVideo && videoFrame) optionalTasks.push((async () => {
         updateStep(job.id, "lifestyleVideo", { status: "running" });
         try {
           const action = LIFESTYLE_VIDEO_ACTIONS.find((a) => a.value === (job.videoAction ?? "auto")) ?? LIFESTYLE_VIDEO_ACTIONS[0];
@@ -1455,7 +1459,7 @@ export default function StaticProductPipelinePage() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              imageUrl: adaptiveRes.url,
+              imageUrl: videoFrame,
               provider: "wan-2.2-fast",
               duration: 5,
               aspectRatio: "9:16",

@@ -299,6 +299,20 @@ Gasto de las rondas 5 a 8: 22 imágenes de prueba ≈ $0.07, más $0.078 de la t
 
 Rondas 5 a 7 — nota original: 14 imágenes ≈ $0.04. **SIN VERIFICAR:** aprobación de la dueña sobre la ronda 7; bodegones con crema, bloqueador, facial y maquillaje dentro de la app; L04–L07 en 1:1 y 9:16; productos anchos frente a la utilería. **HIPÓTESIS:** un generador más caro daría más realismo en la utilería; no se midió.
 
+
+### 3.13 Video de Estáticos: proporción y cámara (2026-12-28)
+
+Proveedor sin cambios: `wan-2.2-fast` (Replicate), $0.05 por video. Dos corridas en local con `vanilla para hombre.jpg`:
+
+| Corrida | Imagen de partida | Prompt | Resultado medido | Estado |
+|---|---|---|---|---|
+| 1 | adaptativo 1:1 | acercamiento (dolly-in) | 624×624, 5 s. "VANILLA" legible; "FOR MEN" ilegible y "ésika" alterada | DESCARTADO como formato para Reels |
+| 2 | vertical 9:16 | cámara fija, solo se mueve la luz | 464×832, 5 s. "VANILLA" legible; la letra pequeña sigue borrosa a esta resolución | PROBADO: sale vertical |
+
+- El modelo devuelve la proporción de la imagen de partida; el parámetro `aspectRatio` de la ruta no se le envía.
+- SIN VERIFICAR: si la letra pequeña mejora a 720p o con otro proveedor; si la cámara queda realmente fija en todo el clip (se revisó un fotograma, no el video entero).
+- Gasto de la prueba: unos $0.18 (dos corridas completas con video).
+
 ## 4. Precios verificados (2026-08-14)
 
 ### Photoroom

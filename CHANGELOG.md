@@ -1,5 +1,11 @@
 # UniStudio — Changelog
 
+## 2026-12-28 — El video de Estáticos sale vertical (rama `dev`, sin desplegar)
+
+El video partía de la foto cuadrada y salía 624×624. Ahora parte de la foto vertical y sale 464×832;
+el modo automático usa cámara fija. Medido el 2026-12-28 en local (`docs/providers.md` §3.13).
+Pendiente: la letra pequeña del envase sigue borrosa en el video.
+
 ## 2026-12-28 — Recomendación de escena por producto (rama `dev`, sin desplegar)
 
 En Estáticos cada foto muestra una tarjeta "Recomendación para este producto": el fondo propuesto
