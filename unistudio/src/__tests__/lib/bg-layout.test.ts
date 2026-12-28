@@ -280,3 +280,24 @@ describe('findSupportLine — apoyar el producto en el piso que dibujó Flux', (
     expect(parseProductLayout({ x: 0.5, supportY: 0.8, maxW: 0.5, maxH: 0.5 })?.anchor).toBeUndefined();
   });
 });
+
+describe('recommendShoot: una escena por nombre de producto', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { recommendShoot } = require('@/lib/pipelines/static-product');
+  it.each([
+    ['vanilla para hombre.jpg', 'L06'],
+    ['Temptation Hombre.png', 'L06'],
+    ['Rose D Amelie yanbal.jpg', 'L04'],
+    ['Maracuya Passion.jpg', 'L05'],
+    ['Coconut Ocean esika.jpg', 'L07'],
+    ['Blue Blue For Him.jpg', 'L07'],
+    ['Ainnara.jpg', null],
+    ['Women Elements.jpg', null],
+  ])('%s → %s', (name, scene) => {
+    expect(recommendShoot(name).sceneId).toBe(scene);
+  });
+  it('envase oscuro nunca va al nogal oscuro', () => {
+    expect(recommendShoot('Magnat Select.jpg', 'dark').sceneId).toBeNull();
+    expect(recommendShoot('Magnat Select.jpg', 'light').sceneId).toBe('L06');
+  });
+});

@@ -477,6 +477,57 @@ export const GUIDE_SCENE_IDS_BY_TYPE: Record<StaticProductType, readonly GuideSc
   makeup: [...STILL_LIFE_IDS, 'M01', 'M02', 'M03', 'M04', 'M05', 'M06'],
 };
 
+// ---------------------------------------------------------------------------
+// Recomendación por producto. La dueña no es técnica: en vez de elegir entre
+// 13 escenas, la app propone UNA y dice por qué. El carácter sale del nombre
+// del archivo (las fichas oficiales nombran las notas; ver research 2026-12-28).
+// Sin palabra reconocida → bodegón neutro por tono, como antes.
+// ---------------------------------------------------------------------------
+
+export type SceneCharacter = 'floral' | 'citrus' | 'fresh' | 'woody';
+
+const CHARACTER_SCENE: Record<SceneCharacter, StillLifeSceneId> = {
+  floral: 'L04',
+  citrus: 'L05',
+  fresh: 'L07',
+  woody: 'L06',
+};
+
+// Orden = prioridad. "Blue for Him" es fresco antes que amaderado.
+const CHARACTER_WORDS: [SceneCharacter, string[], string[]][] = [
+  ['floral', ['rose', 'rosa', 'flor', 'fleur', 'lila'], ['floral', 'bloom', 'violet', 'orqu', 'jazm', 'peon', 'amelie']],
+  ['citrus', ['uva', 'pera', 'mora'], ['citr', 'naranj', 'mandarin', 'limon', 'maracuy', 'berry', 'frambues', 'sandia', 'lichi', 'fruit', 'frut']],
+  ['fresh', ['aqua', 'agua', 'blue', 'bleu', 'azul', 'air', 'cool'], ['ocean', 'cielo', 'sport', 'brisa', 'fresh', 'marin']],
+  ['woody', ['men', 'him', 'homme', 'noir', 'black', 'ohm', 'miel'], ['hombre', 'vanill', 'vainill', 'ambar', 'amber', 'wood', 'mader', 'magnat', 'nitro', 'dorsay', 'zentro']],
+];
+
+export interface ShootRecommendation {
+  /** Escena propuesta; null = bodegón neutro según el tono del envase. */
+  sceneId: StillLifeSceneId | null;
+  character: SceneCharacter | null;
+  /** Palabra del nombre que decidió la escena (se le muestra a la dueña). */
+  matched: string | null;
+}
+
+export function recommendShoot(name: string, tone?: ProductTone): ShootRecommendation {
+  const tokens = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\.[a-z0-9]+$/, '')
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+  for (const [character, exact, stems] of CHARACTER_WORDS) {
+    const hit = tokens.find((t) => exact.includes(t) || stems.some((s) => t.startsWith(s)));
+    if (!hit) continue;
+    const sceneId = CHARACTER_SCENE[character];
+    // Envase oscuro sobre nogal oscuro se funde (ADR-0019): vuelve al neutro.
+    if (tone === 'dark' && sceneId === 'L06') return { sceneId: null, character, matched: hit };
+    return { sceneId, character, matched: hit };
+  }
+  return { sceneId: null, character: null, matched: null };
+}
+
 export function isGuideSceneId(v: unknown): v is GuideSceneId {
   return typeof v === 'string' && v in GUIDE_SCENES;
 }

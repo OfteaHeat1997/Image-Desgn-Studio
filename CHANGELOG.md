@@ -1,5 +1,13 @@
 # UniStudio — Changelog
 
+## 2026-12-28 — Recomendación de escena por producto (rama `dev`, sin desplegar)
+
+En Estáticos cada foto muestra una tarjeta "Recomendación para este producto": el fondo propuesto
+y su motivo (sale del nombre: floral, cítrico, fresco o amaderado), el video y si lleva modelo. Las
+13 escenas quedan plegadas bajo "Elegir otra escena". El prompt del video ya no dice "fragrance
+bottle" en cremas y demás. Comprobado el 2026-12-28 en local con "vanilla para hombre.jpg" →
+Amaderado; 26 pruebas pasan. No se generó ninguna imagen nueva. Ver ADR-0020.
+
 ## 2026-12-28 — El producto ya no "flota": reflejo y contacto (rama `dev`, sin desplegar)
 
 Al componer el producto sobre el fondo ahora se dibuja un reflejo suave de la base, una línea de

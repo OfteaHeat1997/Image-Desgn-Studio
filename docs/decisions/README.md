@@ -47,6 +47,7 @@ Sin ADRs, esa información sobrevive solo en la memoria de quien la vivió. Con 
 | [0017](0017-joyeria-en-modelo-por-referencia.md) | Joyería en modelo: generar la persona ya llevando la pieza, con la foto real como referencia | Aceptado | 2026-12-22 |
 | [0018](0018-escenas-de-la-guia-para-toda-belleza.md) | Las escenas de la guía de Unistyles para toda la belleza, con encuadre de mesa | Aceptado | 2026-12-28 |
 | [0019](0019-bodegones-de-lujo-por-defecto.md) | Bodegones de lujo como fondo automático de Estáticos (reemplaza en parte a 0018) | Aceptado | 2026-12-28 |
+| [0020](0020-recomendacion-de-escena-por-nombre.md) | La app recomienda una escena por producto y lo explica (reemplaza en parte a 0019) | Aceptado | 2026-12-28 |
 
 ## Cómo escribir uno nuevo
 

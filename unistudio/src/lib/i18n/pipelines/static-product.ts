@@ -124,6 +124,13 @@ export interface StaticProductPipelineCopy {
     sceneAuto: string;
     sceneAutoHint: string;
     sceneOther: string;
+    sceneMore: string;
+    recTitle: string;
+    recBgCharacter: (scene: string, word: string) => string;
+    recBgNeutral: string;
+    recBgManual: (scene: string) => string;
+    recVideo: string;
+    recModel: string;
     sceneGuideGroup: string;
     typeLabel: string;
     brandLabel: string;
@@ -314,6 +321,13 @@ export const STATIC_PRODUCT_PIPELINE_ES: StaticProductPipelineCopy = {
     sceneAuto: 'Automático',
     sceneAutoHint: 'Una escena de color distinta por formato, según el tono del frasco',
     sceneOther: 'Otras escenas ambientadas…',
+    sceneMore: 'Elegir otra escena (opcional)',
+    recTitle: 'Recomendación para este producto',
+    recBgCharacter: (scene, word) => `Fondo: ${scene}, porque el nombre dice «${word}».`,
+    recBgNeutral: 'Fondo: bodegón neutro según el color del envase (el nombre no indica el aroma).',
+    recBgManual: (scene) => `Fondo: ${scene}, elegido por ti.`,
+    recVideo: 'Video: acercamiento lento de 5 s, sin sonido, como los bucles cortos de las tiendas de referencia.',
+    recModel: 'Modelo: sin modelo. En perfumes y cuidado personal las tiendas de referencia muestran el producto solo.',
     typeLabel: 'Tipo',
     brandLabel: 'Marca',
     extrasLabel: 'Extras',
@@ -647,6 +661,13 @@ export const STATIC_PRODUCT_PIPELINE_EN: StaticProductPipelineCopy = {
     sceneAuto: 'Automatic',
     sceneAutoHint: 'A different colour scene per format, based on the bottle tone',
     sceneOther: 'Other styled scenes…',
+    sceneMore: 'Pick another scene (optional)',
+    recTitle: 'Recommendation for this product',
+    recBgCharacter: (scene, word) => `Background: ${scene}, because the name says “${word}”.`,
+    recBgNeutral: 'Background: neutral still life based on the packaging colour (the name does not tell the scent).',
+    recBgManual: (scene) => `Background: ${scene}, chosen by you.`,
+    recVideo: 'Video: slow 5 s push-in, no sound, like the short loops on reference stores.',
+    recModel: 'Model: no model. For perfume and personal care, reference stores show the product alone.',
     typeLabel: 'Type',
     brandLabel: 'Brand',
     extrasLabel: 'Extras',

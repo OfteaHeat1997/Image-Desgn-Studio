@@ -140,6 +140,8 @@ A diferencia de un pipeline genérico "bg-remove + white bg", este pipeline **de
 
 **Desde 2026-12-28 ([ADR-0018](../decisions/0018-escenas-de-la-guia-para-toda-belleza.md)) las seis categorías usan las escenas de la guía**; la marca del fabricante ya no decide el fondo, solo fija el seed. Antes de esa fecha cremas, bloqueador, desodorante, facial y maquillaje usaban fondos por marca (mármol "La Mer", playa "Coppertone", negro "MAC"). Las 36 escenas, la tabla tono → escena por formato y el encuadre viven en `src/lib/pipelines/static-product.ts` (`GUIDE_SCENES`, `GUIDE_SCENES_BY_TONE`, `SET_PREFIX`).
 
+**Recomendación por nombre (desde 2026-12-28, [ADR-0020](../decisions/0020-recomendacion-de-escena-por-nombre.md)).** Si no se elige escena a mano, `recommendShoot` lee el nombre del archivo y propone un bodegón de carácter (floral L04, cítrico L05, fresco L07, amaderado L06); la pantalla lo muestra con su motivo. Sin palabra reconocida, o con envase oscuro y L06, aplica el reparto neutro de abajo.
+
 **Fondo automático = bodegón de lujo (desde 2026-12-28, [ADR-0019](../decisions/0019-bodegones-de-lujo-por-defecto.md)).** La tabla de arriba describe las escenas de la guía, que ahora se eligen a mano. Si no se elige nada, los seis tipos usan un bodegón según el tono del envase (`STILL_LIFE_BY_TONE`):
 
 | Tono del envase | Catálogo 1:1 | Hero 4:5 | Social 9:16 |

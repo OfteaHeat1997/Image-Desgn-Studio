@@ -48,6 +48,8 @@ import {
   GUIDE_SCENE_IDS_BY_TYPE,
   STILL_LIFE_BY_TONE,
   guideSceneFor,
+  recommendShoot,
+  type GuideSceneId,
   PRODUCT_TYPE_LABELS,
   BRAND_LABELS,
   STATIC_PRODUCT_ENHANCE_NORMALIZE,
@@ -219,6 +221,17 @@ const LIFESTYLE_VIDEO_ACTIONS: { value: LifestyleVideoAction; label: string; pro
   { value: "luz",       label: "Luz cinemática pulsante", promptHint: "cinematic light beams sweeping across the fragrance bottle, dramatic chiaroscuro lighting changes, slow camera push-in, premium luxury fragrance trailer aesthetic" },
   { value: "dolly-in",  label: "Acercamiento dolly-in", promptHint: "smooth cinematic dolly-in camera movement approaching the fragrance bottle, subtle depth of field shift, editorial fragrance film, magazine commercial" },
 ];
+
+/** Escena efectiva: la elegida a mano manda; si no, la recomendada por el nombre. */
+function sceneForJob(
+  productType: StaticProductType,
+  sceneOverride: string | null | undefined,
+  fileName: string,
+  tone?: ProductTone,
+): GuideSceneId | null {
+  if (sceneOverride) return guideSceneFor(productType, sceneOverride);
+  return recommendShoot(fileName, tone).sceneId;
+}
 
 interface StepMeta {
   label: string;
@@ -1164,8 +1177,8 @@ export default function StaticProductPipelinePage() {
 
   const processJob = async (job: Job): Promise<void> => {
     // Escena de la guía elegida a mano (P01–P06): manda en los 3 formatos.
-    const guideScene = guideSceneFor(job.productType, job.sceneOverride);
-    const config = getAdaptiveBgConfig(job.productType, job.brand, undefined, guideScene);
+    const sceneFor = (tone?: ProductTone) => sceneForJob(job.productType, job.sceneOverride, job.file.name, tone);
+    const config = getAdaptiveBgConfig(job.productType, job.brand, undefined, sceneFor());
     let currentUrl: string;
     let totalCost = 0;
 
@@ -1271,7 +1284,7 @@ export default function StaticProductPipelinePage() {
       // de la guía va en cada formato (un frasco negro nunca sobre Noir Gold).
       const tone = await measureProductTone(currentUrl);
       if (tone) {
-        Object.assign(config, getAdaptiveBgConfig(job.productType, job.brand, tone, guideScene));
+        Object.assign(config, getAdaptiveBgConfig(job.productType, job.brand, tone, sceneFor(tone)));
         updateJob(job.id, { productTone: tone });
       }
 
@@ -1295,7 +1308,7 @@ export default function StaticProductPipelinePage() {
         if (detectedBrand && detectedBrand !== job.brand) {
           brandUpdate.brand = detectedBrand;
           // Re-derivar config porque cambió la marca
-          const newConfig = getAdaptiveBgConfig(job.productType, detectedBrand, tone ?? undefined, guideScene);
+          const newConfig = getAdaptiveBgConfig(job.productType, detectedBrand, tone ?? undefined, sceneFor(tone ?? undefined));
           // Actualizar el config local también para que el resto del flow lo vea
           Object.assign(config, newConfig);
         }
@@ -1432,7 +1445,12 @@ export default function StaticProductPipelinePage() {
           // FIX (video fallaba "prompt no puede superar 1000 caracteres"): NO meter
           // el descriptor largo del producto — el video anima el frame adaptativo
           // que YA tiene el producto. Prompt corto + cap de seguridad a 1000.
-          const videoPrompt = `${action.promptHint}. Premium fragrance commercial video, elegant cinematic motion, vertical 9:16 format, professional studio lighting.`.slice(0, 1000);
+          // Los hints nacieron para perfumes; en cremas y demás no deben decir "fragrance bottle".
+          const isPerfume = job.productType === "perfume";
+          const hint = isPerfume
+            ? action.promptHint
+            : action.promptHint.replace(/fragrance bottle/g, "product").replace(/\b(fragrance|aromatic) /g, "");
+          const videoPrompt = `${hint}. Premium ${isPerfume ? "fragrance" : "beauty"} commercial video, elegant cinematic motion, vertical 9:16 format, professional studio lighting.`.slice(0, 1000);
           const vRes = await fetch("/api/video", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1589,7 +1607,7 @@ export default function StaticProductPipelinePage() {
       job.productType,
       job.brand,
       job.productTone,
-      guideSceneFor(job.productType, job.sceneOverride),
+      sceneForJob(job.productType, job.sceneOverride, job.file.name, job.productTone),
     );
     // Igual que en processJob: si hay escena manual, esa escena manda.
     const manualScene = findScenePreset(job.sceneOverride);
@@ -1889,7 +1907,7 @@ export default function StaticProductPipelinePage() {
                   job.productType,
                   job.brand,
                   job.productTone,
-                  guideSceneFor(job.productType, job.sceneOverride),
+                  sceneForJob(job.productType, job.sceneOverride, job.file.name, job.productTone),
                 );
                 return (
                   <div
@@ -2097,6 +2115,7 @@ export default function StaticProductPipelinePage() {
                         const autoPlan = STILL_LIFE_BY_TONE.mid;
                         const selected = job.sceneOverride ?? null;
                         const selectedGuide = guideSceneFor(job.productType, selected);
+                        const rec = recommendShoot(job.file.name, job.productTone);
                         const tile = (active: boolean) =>
                           cn(
                             "group flex flex-col gap-1.5 rounded-lg border p-2 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
@@ -2110,6 +2129,23 @@ export default function StaticProductPipelinePage() {
                               <Palette className="h-3 w-3" strokeWidth={1.75} />
                               {sp.job.sceneLabel}
                             </p>
+                            <div className="rounded-lg border border-[var(--accent)]/30 bg-[var(--accent)]/[0.05] p-2.5">
+                              <p className="text-[11px] font-medium text-gray-100">{sp.job.recTitle}</p>
+                              <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-gray-400">
+                                <li>
+                                  {selectedGuide
+                                    ? sp.job.recBgManual(GUIDE_SCENES[selectedGuide].name)
+                                    : rec.sceneId && rec.matched
+                                      ? sp.job.recBgCharacter(GUIDE_SCENES[rec.sceneId].name, rec.matched)
+                                      : sp.job.recBgNeutral}
+                                </li>
+                                <li>{sp.job.recVideo}</li>
+                                <li>{sp.job.recModel}</li>
+                              </ul>
+                            </div>
+                            <details className="group/more" open={selected !== null}>
+                              <summary className="cursor-pointer text-[11px] text-gray-400 hover:text-gray-200">{sp.job.sceneMore}</summary>
+                              <div className="mt-2 space-y-2">
                             {(
                               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-7">
                                 <button
@@ -2171,6 +2207,8 @@ export default function StaticProductPipelinePage() {
                             {selected && !selectedGuide && (
                               <p className="text-[10px] leading-tight text-gray-500">{findScenePreset(selected)?.description}</p>
                             )}
+                              </div>
+                            </details>
                           </div>
                         );
                       })()}
